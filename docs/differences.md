@@ -20,3 +20,13 @@ One is listed, which changes an answer.
 ## Ones that change no answer
 
 None.
+
+## Capability declarations
+
+A port declares each capability of the suite it lacks, and skips the cases that mark it
+([`conformance/cases/README.md`](../conformance/cases/README.md), The capabilities).
+
+| Port       | Declares it lacks |
+| ---------- | ----------------- |
+| Java       | none              |
+| TypeScript | none              |

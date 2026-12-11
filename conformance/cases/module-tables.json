@@ -1,4 +1,4 @@
-{"family": "module-tables", "about": "The refusals the Java module's ReasonTest and TextTest state, each answered here by Python's codecs and the README's rules.", "cases": [
+{"family": "module-tables", "about": "Refusals and reads first stated as one port's test tables, of which no port is the reference, each answered here by Python's codecs and the README's rules.", "cases": [
 {"id": "module-tables.base64.1", "format": "base64", "input": "TWE", "refused": {"reason": "LENGTH"}},
 {"id": "module-tables.base64.2", "format": "base64", "input": "TWFuT", "refused": {"reason": "LENGTH"}},
 {"id": "module-tables.base64.3", "format": "base64", "input": "TW$=", "refused": {"reason": "CHARACTER", "index": 2}},
