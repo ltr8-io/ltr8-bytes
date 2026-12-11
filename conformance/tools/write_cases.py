@@ -144,7 +144,9 @@ def independent(fmt: str, text: str) -> bytes | None:
         if fmt == "base64url":
             if b"+" in data or b"/" in data:
                 return None
-            return binascii.a2b_base64(data.translate(bytes.maketrans(b"-_", b"+/")), strict_mode=True)
+            return binascii.a2b_base64(
+                data.translate(bytes.maketrans(b"-_", b"+/")), strict_mode=True
+            )
         if fmt == "base32":
             return base64.b32decode(data)
         return base64.b16decode(data, casefold=True)
@@ -182,13 +184,17 @@ class Writer:
         self.counters[key] = self.counters.get(key, 0) + 1
         return f"{key}.{self.counters[key]}"
 
-    def read(self, cases: list[dict], family: str, group: str, fmt: str, text, options=None) -> dict:
+    def read(
+        self, cases: list[dict], family: str, group: str, fmt: str, text, options=None
+    ) -> dict:
         cps = lc.code_points(text)
         answer = scan(fmt, cps)
         verdict = independent(fmt, "".join(map(chr, cps)))
         octets = answer[1] if answer[0] == "accepted" else None
         if (verdict is None) != (octets is None) or (octets is not None and verdict != octets):
-            raise SystemExit(f"{fmt} {text!r}: the scan answers {answer}, Python's codec {verdict!r}")
+            raise SystemExit(
+                f"{fmt} {text!r}: the scan answers {answer}, Python's codec {verdict!r}"
+            )
         case = {"id": self.next_id(family, group), "format": fmt}
         if options:
             case["options"] = options
@@ -246,13 +252,16 @@ def families() -> tuple[list[lc.Family], list[lc.Family]]:
 
 
 def rfc_vectors(w: Writer) -> None:
-    cases = w.family("rfc-vectors", "RFC 4648 section 10's test vectors, read and written in each"
-                     " encoding, base64url taking base64's, base16 read in upper case as written there.")
+    cases = w.family(
+        "rfc-vectors",
+        "RFC 4648 section 10's test vectors, read and written in each"
+        " encoding, base64url taking base64's, base16 read in upper case as written there.",
+    )
     vectors = {
         "base64": ["", "Zg==", "Zm8=", "Zm9v", "Zm9vYg==", "Zm9vYmE=", "Zm9vYmFy"],
         "base32": ["", "MY======", "MZXQ====", "MZXW6===", "MZXW6YQ=", "MZXW6YTB", "MZXW6YTBOI======"],
         "base16": ["", "66", "666F", "666F6F", "666F6F62", "666F6F6261", "666F6F626172"],
-    }
+    }  # fmt: skip
     vectors["base64url"] = vectors["base64"]
     for fmt in FORMATS:
         for i, text in enumerate(vectors[fmt]):
@@ -261,8 +270,11 @@ def rfc_vectors(w: Writer) -> None:
 
 
 def alphabets(w: Writer) -> None:
-    cases = w.family("alphabets", "Every ASCII character in a quantum of each encoding: each of the"
-                     " alphabet read to its value, and each other refused where it stands.")
+    cases = w.family(
+        "alphabets",
+        "Every ASCII character in a quantum of each encoding: each of the"
+        " alphabet read to its value, and each other refused where it stands.",
+    )
     for fmt in FORMATS:
         q = QUANTUM[fmt]
         for c in ALPHABET[fmt]:
@@ -271,7 +283,7 @@ def alphabets(w: Writer) -> None:
             c = chr(code)
             if c in ALPHABET[fmt] or c == "=":
                 continue
-            stem = {"base64": "TWFu", "base64url": "TWFu", "base32": "MZXW6YTB", "base16": "4d61"}[fmt]
+            stem = {"base64": "TWFu", "base64url": "TWFu", "base32": "MZXW6YTB", "base16": "4d61"}[fmt]  # fmt: skip
             w.read(cases, "alphabets", f"{fmt}.out", fmt, stem[:1] + c + stem[2:])
         for i, c in enumerate(ALPHABET[fmt]):
             # A character of the alphabet as the last of a quantum, before the next.
@@ -281,8 +293,11 @@ def alphabets(w: Writer) -> None:
 
 
 def beyond_ascii(w: Writer) -> None:
-    cases = w.family("beyond-ascii", "Characters beyond ASCII, each in each place of a quantum,"
-                     " refused at the character, the length counted in code points.")
+    cases = w.family(
+        "beyond-ascii",
+        "Characters beyond ASCII, each in each place of a quantum,"
+        " refused at the character, the length counted in code points.",
+    )
     stems = {"base64": "TWFu", "base64url": "TWFu", "base32": "MZXW6YTB", "base16": "4d61"}
     for fmt in FORMATS:
         stem = stems[fmt]
@@ -294,8 +309,11 @@ def beyond_ascii(w: Writer) -> None:
 
 
 def lengths(w: Writer) -> None:
-    cases = w.family("lengths", "Texts of every length to three quanta and one more, judged for"
-                     " their length before any character.")
+    cases = w.family(
+        "lengths",
+        "Texts of every length to three quanta and one more, judged for"
+        " their length before any character.",
+    )
     fill = {"base64": "TWFuTWFuTWFuTWFu", "base64url": "TWFuTWFuTWFuTWFu",
             "base32": "MZXW6YTBMZXW6YTBMZXW6YTBMZXW6YTB", "base16": "4d614d61"}  # fmt: skip
     for fmt in FORMATS:
@@ -307,8 +325,11 @@ def lengths(w: Writer) -> None:
 
 
 def padding(w: Writer) -> None:
-    cases = w.family("padding", "The pad character in every place of a final quantum and of one"
-                     " before it, alone and in runs, in base64, base64url and base32.")
+    cases = w.family(
+        "padding",
+        "The pad character in every place of a final quantum and of one"
+        " before it, alone and in runs, in base64, base64url and base32.",
+    )
     for fmt in ("base64", "base64url"):
         data = "TWFu"
         for at in range(4):
@@ -318,7 +339,7 @@ def padding(w: Writer) -> None:
                 w.read(cases, "padding", f"{fmt}.second-last", fmt, quantum + "TWFu")
                 w.read(cases, "padding", f"{fmt}.after", fmt, "TWFu" + quantum)
         for text in ["TQ==", "TWE=", "TQ==TQ==", "TWE=TWE=", "TQ===", "TQ=====", "TWE====A", "TQ==A===",
-                     "TWE=A===", "TQ=A", "TQ=" + "A", "TWE=", "====", "========", "TW==TWFu", "TWE=TWFu"]:
+                     "TWE=A===", "TQ=A", "TQ=" + "A", "TWE=", "====", "========", "TW==TWFu", "TWE=TWFu"]:  # fmt: skip
             w.read(cases, "padding", f"{fmt}.runs", fmt, text)
     for pads in range(9):
         data = "MZXW6YTB"[: 8 - pads] + "=" * pads
@@ -327,15 +348,18 @@ def padding(w: Writer) -> None:
         w.read(cases, "padding", "base32.run-before", "base32", data + "MZXW6YTB")
     for text in ["MZ=W6YTB", "M=XW6YTB", "MZXW6YT=", "MZXW6Y=B", "MY======MZXW6YTB", "MY=====A",
                  "MZXW6YTB========", "MZXW6YTBMY======", "========MZXW6YTB", "M=======", "MZXQ====",
-                 "MZXW6===", "MZXW6YQ=", "MZXW====", "MZX=====", "MZXW6Y==", "MZXW6YT="]:
+                 "MZXW6===", "MZXW6YQ=", "MZXW====", "MZX=====", "MZXW6Y==", "MZXW6YT="]:  # fmt: skip
         w.read(cases, "padding", "base32.runs", "base32", text)
     for text in ["4d==", "4d61====", "=4", "4=", "=="]:
         w.read(cases, "padding", "base16", "base16", text)
 
 
 def first_fault(w: Writer) -> None:
-    cases = w.family("first-fault", "Texts holding two faults, refused for the one the README judges"
-                     " first: the length, then in base32 the run of padding, then from the left.")
+    cases = w.family(
+        "first-fault",
+        "Texts holding two faults, refused for the one the README judges"
+        " first: the length, then in base32 the run of padding, then from the left.",
+    )
     texts = {
         "base64": ["$WF=", "TW=$", "T=$$", "$===", "TWE=$$$$", "TQ==$$$$", "TQ=$TWFu", "TW$=TQ==",
                    "TWFu$WF=", "-_+/", "+/-_", "TWFu=$$$"],
@@ -343,15 +367,18 @@ def first_fault(w: Writer) -> None:
         "base32": ["$=======", "my======", "$Y======", "MZ$=====", "M$======", "$$$$$$$=",
                    "MZXW6Y$=", "MZXW6Y==", "my====== ", "MZXW6YTB========"],
         "base16": ["zz", "az", "za", "z", "zzz", "0g0g", "g000"],
-    }
+    }  # fmt: skip
     for fmt, items in texts.items():
         for text in items:
             w.read(cases, "first-fault", fmt, fmt, text)
 
 
 def octets(w: Writer) -> None:
-    cases = w.family("octets", "Octets of every value and of each length to twenty, written and"
-                     " read back, the text written by Python's encoders.")
+    cases = w.family(
+        "octets",
+        "Octets of every value and of each length to twenty, written and"
+        " read back, the text written by Python's encoders.",
+    )
     rng = random.Random(4648)
     for fmt in FORMATS:
         values = range(256) if fmt in ("base64", "base16") else range(0, 256, 5)
@@ -369,9 +396,12 @@ def octets(w: Writer) -> None:
 
 
 def trailing_bits(w: Writer) -> None:
-    cases = w.family("choice-trailing-bits", "Final characters whose bits beyond the last octet are"
-                     " not zero, accepted and written back with them zero, a choice RFC 4648 section"
-                     " 3.5 leaves to a decoder.")
+    cases = w.family(
+        "choice-trailing-bits",
+        "Final characters whose bits beyond the last octet are"
+        " not zero, accepted and written back with them zero, a choice RFC 4648 section"
+        " 3.5 leaves to a decoder.",
+    )
     for fmt in ("base64", "base64url"):
         for last in ALPHABET[fmt][:16]:
             w.read(cases, "choice-trailing-bits", f"{fmt}.one", fmt, "T" + last + "==")
@@ -380,13 +410,16 @@ def trailing_bits(w: Writer) -> None:
         w.read(cases, "choice-trailing-bits", f"{fmt}.long", fmt, "TWFuTWFuTWFuTWFuTWFuTWFuTWF/")
         w.read(cases, "choice-trailing-bits", f"{fmt}.long", fmt, "TWFuTWFuTWFuTWFuTWFuTWFuT/==")
     for text in ["MZ======", "MZ7=====", "MZXR====", "MZXQ7===", "MZXW7===", "MZXW6YR=", "MZXW6Y7=",
-                 "M7======", "77======", "7777777="]:
+                 "M7======", "77======", "7777777="]:  # fmt: skip
         w.read(cases, "choice-trailing-bits", "base32", "base32", text)
 
 
 def options(w: Writer) -> None:
-    cases = w.family("options", "The options length, min_length and max_length, at each bound and"
-                     " either side, together, and after a text refused for its syntax.")
+    cases = w.family(
+        "options",
+        "The options length, min_length and max_length, at each bound and"
+        " either side, together, and after a text refused for its syntax.",
+    )
     texts = {"base64": ["", "TQ==", "TWE=", "TWFu", "TWFuTQ==", "TWFuTWFuTWFu"],
              "base64url": ["", "TQ==", "TWFu"], "base32": ["", "MY======", "MZXW6YTB"],
              "base16": ["", "4d", "4d61", "4d616e"]}  # fmt: skip
@@ -394,30 +427,39 @@ def options(w: Writer) -> None:
         for text in items:
             for opts in [{"length": 0}, {"length": 1}, {"length": 3}, {"min_length": 1}, {"min_length": 2},
                          {"max_length": 0}, {"max_length": 2}, {"min_length": 1, "max_length": 3},
-                         {"min_length": 0, "max_length": 9007199254740991}, {"length": 9007199254740991}]:
+                         {"min_length": 0, "max_length": 9007199254740991}, {"length": 9007199254740991}]:  # fmt: skip
                 w.read(cases, "options", fmt, fmt, text, opts)
     for fmt, text in [("base64", "TW$="), ("base64", "TWE"), ("base32", "MZXW6Y=="), ("base16", "4z"),
-                      ("base64url", "+/==")]:
+                      ("base64url", "+/==")]:  # fmt: skip
         for opts in [{"length": 9}, {"min_length": 9}, {"max_length": 0}]:
             w.read(cases, "options", f"{fmt}.syntax-first", fmt, text, opts)
     # Two options broken at once: min_length is judged first, then max_length, then length.
     for fmt, text, opts in [("base16", "4d", {"min_length": 2, "length": 2}),
                             ("base16", "4d616e", {"max_length": 2, "length": 2}),
                             ("base16", "", {"min_length": 1, "max_length": 3, "length": 2}),
-                            ("base16", "4d616e6e", {"min_length": 1, "max_length": 3, "length": 2})]:
+                            ("base16", "4d616e6e", {"min_length": 1, "max_length": 3, "length": 2})]:  # fmt: skip
         w.read(cases, "options", "base16.order", fmt, text, opts)
     for fmt in FORMATS:
         for opts in [{"length": -1}, {"min_length": -1}, {"max_length": -1}, {"min_length": 3, "max_length": 2},
                      {"min_length": 3, "length": 2}, {"max_length": 3, "length": 4},
-                     {"min_length": 2, "max_length": 2, "length": 3}]:
+                     {"min_length": 2, "max_length": 2, "length": 3}]:  # fmt: skip
             assert not builds(opts)
-            cases.append({"id": w.next_id("options", f"{fmt}.refused"), "format": fmt, "options": opts,
-                          "refused": {"options": True}})
+            cases.append(
+                {
+                    "id": w.next_id("options", f"{fmt}.refused"),
+                    "format": fmt,
+                    "options": opts,
+                    "refused": {"options": True},
+                }
+            )
 
 
 def test_tables(w: Writer) -> None:
-    cases = w.family("module-tables", "The refusals the Java module's ReasonTest and TextTest state,"
-                     " each answered here by Python's codecs and the README's rules.")
+    cases = w.family(
+        "module-tables",
+        "The refusals the Java module's ReasonTest and TextTest state,"
+        " each answered here by Python's codecs and the README's rules.",
+    )
     table = [("base64", "TWE"), ("base64", "TWFuT"), ("base64", "TW$="), ("base64", " TWFu"),
              ("base64", "TWFu TWE"), ("base64", "TW\nF"), ("base64", "-_=="), ("base64", "TWé="),
              ("base64", "TWE=$$$$"), ("base64", "===="), ("base64", "TWFu===="), ("base64", "T==="),
@@ -428,7 +470,7 @@ def test_tables(w: Writer) -> None:
              ("base32", "MZXW6YTB========"), ("base32", "$======="), ("base32", "my======"),
              ("base32", "MZ=W6YTB"), ("base32", "MY======MZXW6YTB"), ("base32", "MZXW6YT1"),
              ("base32", "MZXW6YTÉ"), ("base16", "abc"), ("base16", "zz"), ("base16", "az"),
-             ("base16", "ab=="), ("base16", "ab cd"), ("base16", "ab c"), ("base16", "０１"),
+             ("base16", "ab=="), ("base16", "ab cd"), ("base16", "ab c"), ("base16", "\uff10\uff11"),
              ("base16", "deadbeef"), ("base32", "32W353Y="), ("base64", "3q2+7w=="), ("base64url", "3q2-7w=="),
              ("base64", "TWF="), ("base64", "TR=="), ("base32", "MZ======")]  # fmt: skip
     for fmt, text in table:
@@ -436,14 +478,20 @@ def test_tables(w: Writer) -> None:
 
 
 def sampled(w: Writer) -> None:
-    cases = w.family("sampled", "Texts drawn at random from each alphabet, the pad character and a"
-                     " few others, of lengths to 64, seeded so that every run draws the same.")
+    cases = w.family(
+        "sampled",
+        "Texts drawn at random from each alphabet, the pad character and a"
+        " few others, of lengths to 64, seeded so that every run draws the same.",
+    )
     rng = random.Random(1948)
     for fmt in FORMATS:
         others = "= $-_+/\n" + ("abc" if fmt == "base32" else "") + "é"
         for _ in range(150):
             n = rng.choice([QUANTUM[fmt] * rng.randrange(1, 17), rng.randrange(0, 65)])
-            chars = [rng.choice(ALPHABET[fmt]) if rng.random() < 0.93 else rng.choice(others) for _ in range(n)]
+            chars = [
+                rng.choice(ALPHABET[fmt]) if rng.random() < 0.93 else rng.choice(others)
+                for _ in range(n)
+            ]
             if rng.random() < 0.4 and fmt != "base16" and n >= 2:
                 k = rng.choice([1, 2] if fmt != "base32" else [1, 3, 4, 6])
                 chars[-k:] = ["="] * min(k, n)
