@@ -1,4 +1,4 @@
-"""Writes the suite's families into ``../cases/`` and its disputed cases into ``../disputed/``.
+"""Writes the suite's families into ``../cases/``.
 
 usage: write_cases.py [--check]
 
@@ -9,9 +9,7 @@ the index are this file's ``scan``, written from the rules ``../cases/README.md`
 written only where the two agree on the verdict and the octets; a disagreement stops the writer,
 since one of them is wrong.
 
-A length is counted in code points (the contract's rule). A text whose answer would differ if its
-length were counted in UTF-16 units, as a Java or a JavaScript port counts it, is written to
-``../disputed/`` rather than to the suite, with both answers.
+A length is counted in code points (the contract's rule).
 
 ``--check`` writes nothing, and exits 1 if a file differs from what this script would write.
 """
@@ -56,7 +54,7 @@ BEYOND_ASCII = [0x80, 0xA0, 0xE9, 0x100, 0x2028, 0x3000, 0xFEFF, 0xFF10, 0xFF21,
 def scan(fmt: str, units: list[int]):
     """The answer the README's rules give a text of ``units``: ``("accepted", octets)`` or
     ``("refused", reason, index)``, the index None where the reason names none. ``units`` are the
-    text's code points, or, to find the answer a port counting UTF-16 units gives, its units."""
+    text's code points."""
     if len(units) % QUANTUM[fmt]:
         return ("refused", "LENGTH", None)
     if fmt in ("base64", "base64url"):
@@ -164,37 +162,14 @@ def encoded(fmt: str, octets: bytes) -> str:
     return base64.b16encode(octets).decode("ascii").lower()
 
 
-def utf16_units(cps: list[int]) -> list[int]:
-    units = []
-    for c in cps:
-        if c > 0xFFFF:
-            c -= 0x10000
-            units += [0xD800 + (c >> 10), 0xDC00 + (c & 0x3FF)]
-        else:
-            units.append(c)
-    return units
-
-
-def code_point_index(cps: list[int], unit_index: int) -> int:
-    count = units = 0
-    for c in cps:
-        if units >= unit_index:
-            break
-        units += 2 if c > 0xFFFF else 1
-        count += 1
-    return count
-
-
 # Cases
 
 
 class Writer:
-    """Collects the cases of the suite and the disputed ones, each answer computed as the module's
-    docstring says."""
+    """Collects the cases of the suite, each answer computed as the module's docstring says."""
 
     def __init__(self):
         self.families: list[lc.Family] = []
-        self.disputed: dict[str, list[dict]] = {}
         self.counters: dict[str, int] = {}
 
     def family(self, name: str, about: str) -> list[dict]:
@@ -229,21 +204,7 @@ class Writer:
         else:
             case["accepted"] = octets.hex()
             case["written"] = encoded(fmt, octets)
-        other = scan(fmt, utf16_units(cps))
-        if other[0] == "refused" and other[2] is not None:
-            other = (other[0], other[1], code_point_index(cps, other[2]))
-        if other != answer:
-            unit = other[1] if other[0] == "refused" else "accepted"
-            index = f" at code point {other[2]}" if other[0] == "refused" and other[2] is not None else ""
-            case["dispute"] = (
-                f"The contract counts the text's length in code points ({len(cps)}), and the answer is"
-                f" the case's. Counted in UTF-16 units ({len(utf16_units(cps))}), as the Java module"
-                f" counts it, the answer is {unit}{index}. RFC 4648 settles neither: every character"
-                " beyond ASCII is outside each alphabet (section 3.3), and both answers refuse."
-            )
-            self.disputed.setdefault(family, []).append(case)
-        else:
-            cases.append(case)
+        cases.append(case)
         return case
 
 
@@ -281,9 +242,7 @@ def families() -> tuple[list[lc.Family], list[lc.Family]]:
     options(w)
     test_tables(w)
     sampled(w)
-    disputed = [lc.Family(name, f"The cases of {name} whose answer turns on the unit a length is"
-                          " counted in.", cases) for name, cases in w.disputed.items()]  # fmt: skip
-    return w.families, disputed
+    return w.families, []
 
 
 def rfc_vectors(w: Writer) -> None:

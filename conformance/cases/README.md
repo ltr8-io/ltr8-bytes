@@ -254,7 +254,7 @@ are this README's.
 | Family | Cases | What it aims at | Answers from |
 |---|---:|---|---|
 | [`alphabets`](alphabets.json) | 554 | Each ASCII character in a quantum of each format, of the alphabet or not | RFC 4648 sections 3.3, 4, 5, 6, 8 |
-| [`beyond-ascii`](beyond-ascii.json) | 246 | Characters beyond ASCII in each place of a quantum, and added to one | section 3.3; the length in code points |
+| [`beyond-ascii`](beyond-ascii.json) | 288 | Characters beyond ASCII in each place of a quantum, and added to one | section 3.3; the length in code points |
 | [`choice-trailing-bits`](choice-trailing-bits.json) | 62 | Final characters with bits beyond the last octet set, accepted | the library's choice, under section 3.5 |
 | [`first-fault`](first-fault.json) | 35 | Texts with two faults, refused for the one judged first | this README's order |
 | [`lengths`](lengths.json) | 70 | Every length to three quanta and one more | sections 4, 5, 6, 8 |
@@ -264,7 +264,7 @@ are this README's.
 | [`padding`](padding.json) | 141 | `=` in every place of a final quantum and the one before it, alone and in runs | sections 3.2, 4, 6 |
 | [`rfc-vectors`](rfc-vectors.json) | 28 | RFC 4648 section 10's test vectors | section 10 |
 | [`sampled`](sampled.json) | 600 | Texts drawn at random from each alphabet, `=` and a few others, to 64 characters | as each case's format |
-| Total | 2,715 | | |
+| Total | 2,757 | | |
 
 Every verdict and every value in the suite is computed twice: by `../tools/write_cases.py`'s own
 scan, written from this README, and by Python's codecs (`binascii.a2b_base64` in strict mode,
@@ -272,23 +272,12 @@ scan, written from this README, and by Python's codecs (`binascii.a2b_base64` in
 Python's encoders. A case is written only where the two agree. The reason and the index are the
 scan's, by the rules above; the RFC names neither.
 
-## Disputed cases
-
-[`../disputed/`](../disputed/) holds the cases on which a port and this suite differ, out of the
-suite until the owner rules. Each states the suite's answer and, in `dispute`, the other.
-
-- `beyond-ascii.json`, 42 cases: texts holding a character beyond the Basic Multilingual Plane,
-  whose length in code points and in UTF-16 units differ, so that one is a whole number of quanta
-  and the other is not. Counted in code points, as the contract counts, the answer is `CHARACTER`
-  or `LENGTH`; counted in UTF-16 units, as the Java module counts, it is the other. Both refuse.
-  Which unit a length counts is the owner's to rule (ltr8-io-standards' `docs/case-format.md`).
-
 ## The tools
 
 They are in [`../tools/`](../tools/) and need Python 3.11 or later and nothing else.
 
 ```bash
-python3 conformance/tools/write_cases.py        # writes the families and the disputed cases
+python3 conformance/tools/write_cases.py        # writes the families
 python3 conformance/tools/write_cases.py --check
 python3 conformance/tools/check.py              # the contract, the formats, this table, the writer
 python3 conformance/tools/check.py --cases DIR  # another directory, without the writer
