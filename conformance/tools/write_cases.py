@@ -457,8 +457,8 @@ def options(w: Writer) -> None:
 def test_tables(w: Writer) -> None:
     cases = w.family(
         "module-tables",
-        "The refusals the Java module's ReasonTest and TextTest state,"
-        " each answered here by Python's codecs and the README's rules.",
+        "Refusals and reads first stated as one port's test tables, of which no port is the"
+        " reference, each answered here by Python's codecs and the README's rules.",
     )
     table = [("base64", "TWE"), ("base64", "TWFuT"), ("base64", "TW$="), ("base64", " TWFu"),
              ("base64", "TWFu TWE"), ("base64", "TW\nF"), ("base64", "-_=="), ("base64", "TWé="),
