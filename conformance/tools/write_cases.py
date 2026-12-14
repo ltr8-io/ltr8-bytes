@@ -9,7 +9,9 @@ the index are this file's ``scan``, written from the rules ``../cases/README.md`
 written only where the two agree on the verdict and the octets; a disagreement stops the writer,
 since one of them is wrong.
 
-A length is counted in code points (the contract's rule).
+The length of a text, a whole number of quanta, is counted in code points (the contract's rule). The
+number of octets its options judge is ``count``'s, which is held to the codecs' octets wherever a
+text is accepted.
 
 ``--check`` writes nothing, and exits 1 if a file differs from what this script would write.
 """
@@ -38,6 +40,11 @@ ALPHABET = {
     "base32": UPPER + "234567",
     "base16": DIGITS + "ABCDEFabcdef",
 }
+DEFAULT = 2**24  # 16 MiB, the greatest number of octets where a case sets no option of it
+MOST = 2**27  # 128 MiB, the greatest an option may name
+# The bits a character holds, and the most `=` that end a text of the encoding.
+BITS = {"base64": 6, "base64url": 6, "base32": 5, "base16": 4}
+PADS = {"base64": 2, "base64url": 2, "base32": 6, "base16": 0}
 # The octets base32's final quantum lacks, by the length of the run of padding that ends it.
 BASE32_SHORTFALL = {0: 0, 1: 1, 3: 2, 4: 3, 6: 4}
 
@@ -188,6 +195,8 @@ class Writer:
         self, cases: list[dict], family: str, group: str, fmt: str, text, options=None
     ) -> dict:
         cps = lc.code_points(text)
+        if not builds(options or {}):
+            raise SystemExit(f"{options}: a text read under options that make no parser")
         answer = scan(fmt, cps)
         verdict = independent(fmt, "".join(map(chr, cps)))
         octets = answer[1] if answer[0] == "accepted" else None
@@ -199,14 +208,17 @@ class Writer:
         if options:
             case["options"] = options
         case["input"] = lc.text(text)
-        broken = constraint(options or {}, len(octets)) if octets is not None else None
-        if octets is None:
+        held = count(fmt, cps)
+        if octets is not None and held != len(octets):
+            raise SystemExit(f"{fmt} {text!r}: {held} octets counted, and {len(octets)} read")
+        broken = constraint(options or {}, held)
+        if broken:
+            case["refused"] = {"constraint": broken}
+        elif octets is None:
             refused = {"reason": answer[1]}
             if answer[2] is not None:
                 refused["index"] = answer[2]
             case["refused"] = refused
-        elif broken:
-            case["refused"] = {"constraint": broken}
         else:
             case["accepted"] = octets.hex()
             case["written"] = encoded(fmt, octets)
@@ -214,21 +226,37 @@ class Writer:
         return case
 
 
-def constraint(options: dict, count: int) -> str | None:
-    if "min_length" in options and count < options["min_length"]:
+def count(fmt: str, units: list[int]) -> int:
+    """The octets a text holds by its size alone, as the README says: the octets of its UTF-8, a
+    lone surrogate three, less the ``=`` that end it."""
+    size = sum(1 if c < 0x80 else 2 if c < 0x800 else 3 if c < 0x10000 else 4 for c in units)
+    pads = 0
+    while pads < PADS[fmt] and pads < len(units) and units[-1 - pads] == ord("="):
+        pads += 1
+    return (size - pads) * BITS[fmt] // 8
+
+
+def greatest(options: dict) -> int:
+    return options.get("max_length", options.get("length", DEFAULT))
+
+
+def constraint(options: dict, held: int) -> str | None:
+    if held < options.get("min_length", 0):
         return "min_length"
-    if "max_length" in options and count > options["max_length"]:
+    if "max_length" in options and held > options["max_length"]:
         return "max_length"
-    if "length" in options and count != options["length"]:
+    if "length" not in options and held > DEFAULT and "max_length" not in options:
+        return "max_length"
+    if "length" in options and held != options["length"]:
         return "length"
     return None
 
 
 def builds(options: dict) -> bool:
     lo, hi, exact = options.get("min_length"), options.get("max_length"), options.get("length")
-    if any(v is not None and v < 0 for v in (lo, hi, exact)):
+    if any(v is not None and not 0 <= v <= MOST for v in (lo, hi, exact)):
         return False
-    if lo is not None and hi is not None and lo > hi:
+    if lo is not None and lo > greatest(options):
         return False
     if exact is not None and lo is not None and exact < lo:
         return False
@@ -248,6 +276,7 @@ def families() -> tuple[list[lc.Family], list[lc.Family]]:
     options(w)
     test_tables(w)
     sampled(w)
+    length_limit(w)
     return w.families, []
 
 
@@ -306,6 +335,17 @@ def beyond_ascii(w: Writer) -> None:
                 w.read(cases, "beyond-ascii", fmt, fmt, stem[:at] + chr(c) + stem[at + 1 :])
             # The character added rather than put in place: refused for its length in code points.
             w.read(cases, "beyond-ascii", f"{fmt}.added", fmt, stem + chr(c))
+    # About 24, from which a port may hand a text to its host's decoder: whole in UTF-16 units and
+    # not in code points, the other way, and each side of it.
+    wide = "\U0001f600"
+    for fmt in ("base64", "base64url"):
+        for text in ["A" * 22 + wide, "A" * 20 + wide * 2, "A" * 24 + wide, "A" * 16 + wide * 4,
+                     "A" * 19 + wide, "A" * 20 + wide * 4, "A" * 23 + wide, "A" * 21 + wide + "=="]:  # fmt: skip
+            w.read(cases, "beyond-ascii", f"{fmt}.long", fmt, text)
+    # Before a refusal's index, which base32 alone can give, its padding being judged first.
+    for text in ["\U0001f600AAAAA==", "\U0001f600\U0010ffffAAAA==", "\u00e9AAAAA==", "\U0001f600AA=====",
+                 "\U0001f600=======", "AAAAAAAA\U0001f600AAAAA==", "\ud800AAAAA==", "\udc00\udc00AA===="]:  # fmt: skip
+        w.read(cases, "beyond-ascii", "base32.padding", "base32", text)
 
 
 def lengths(w: Writer) -> None:
@@ -418,7 +458,7 @@ def options(w: Writer) -> None:
     cases = w.family(
         "options",
         "The options length, min_length and max_length, at each bound and"
-        " either side, together, and after a text refused for its syntax.",
+        " either side, together, and before the form of the text.",
     )
     texts = {"base64": ["", "TQ==", "TWE=", "TWFu", "TWFuTQ==", "TWFuTWFuTWFu"],
              "base64url": ["", "TQ==", "TWFu"], "base32": ["", "MY======", "MZXW6YTB"],
@@ -427,12 +467,16 @@ def options(w: Writer) -> None:
         for text in items:
             for opts in [{"length": 0}, {"length": 1}, {"length": 3}, {"min_length": 1}, {"min_length": 2},
                          {"max_length": 0}, {"max_length": 2}, {"min_length": 1, "max_length": 3},
-                         {"min_length": 0, "max_length": 9007199254740991}, {"length": 9007199254740991}]:  # fmt: skip
+                         {"min_length": 0, "max_length": MOST}, {"length": MOST}]:  # fmt: skip
                 w.read(cases, "options", fmt, fmt, text, opts)
     for fmt, text in [("base64", "TW$="), ("base64", "TWE"), ("base32", "MZXW6Y=="), ("base16", "4z"),
                       ("base64url", "+/==")]:  # fmt: skip
+        # The group syntax-first stood here, and its name is not given again.
         for opts in [{"length": 9}, {"min_length": 9}, {"max_length": 0}]:
-            w.read(cases, "options", f"{fmt}.syntax-first", fmt, text, opts)
+            w.read(cases, "options", f"{fmt}.length-first", fmt, text, opts)
+        held = count(fmt, lc.code_points(text))
+        for opts in [{"length": held}, {"min_length": held}, {"max_length": held}]:
+            w.read(cases, "options", f"{fmt}.form-next", fmt, text, opts)
     # Two options broken at once: min_length is judged first, then max_length, then length.
     for fmt, text, opts in [("base16", "4d", {"min_length": 2, "length": 2}),
                             ("base16", "4d616e", {"max_length": 2, "length": 2}),
@@ -496,6 +540,57 @@ def sampled(w: Writer) -> None:
                 k = rng.choice([1, 2] if fmt != "base32" else [1, 3, 4, 6])
                 chars[-k:] = ["="] * min(k, n)
             w.read(cases, "sampled", fmt, fmt, "".join(chars))
+
+
+def length_limit(w: Writer) -> None:
+    family = "choice-length-limit"
+    cases = w.family(
+        family,
+        "Numbers of octets at a limit and either side, counted by the text's size before it is read,"
+        " in ASCII and beyond it and where the text is malformed as well; and the options that"
+        " admit nothing, by which the default and the upper bound are told.",
+    )
+    wide = ("\u00e9", "\u20ac", "\U0001f600", "\ud800", "\udc00")
+    for fmt in FORMATS:
+
+        def add(group: str, text: str, options: dict, fmt: str = fmt) -> None:
+            w.read(cases, family, f"{fmt}.{group}", fmt, text, options)
+
+        # The fewest octets of a text that count as 5, 6 and 7, and the most.
+        for held in (5, 6, 7):
+            fewest = -(-held * 8 // BITS[fmt])
+            most = ((held + 1) * 8 - 1) // BITS[fmt]
+            for size in sorted({fewest, most}):
+                for character in wide:
+                    bytes_of = len(character.encode("utf-8", "surrogatepass"))
+                    text = "A" * (size - 2 * bytes_of) + character * 2
+                    add("beyond-ascii", text, {"min_length": 6, "max_length": 6})
+                    if size == fewest:
+                        add("beyond-ascii", text, {"length": 6})
+            for text in ["A" * fewest, "$" * most]:
+                add("malformed", text, {"min_length": 6, "max_length": 6})
+        # An `=` that ends the text is not counted, up to as many as the encoding has.
+        for text in ["=", "==", "====", "========", "TQ===", "AAAAAAAA========"]:
+            for held in (count(fmt, lc.code_points(text)),):
+                add("padding", text, {"max_length": held})
+                add("padding", text, {"length": held + 1})
+                if held:
+                    add("padding", text, {"max_length": held - 1})
+        text = encoded(fmt, b"M")
+        # A length is a choice by itself: it stands in place of the default of max_length.
+        for opts in [{"min_length": DEFAULT}, {"max_length": DEFAULT + 1}, {"max_length": MOST},
+                     {"min_length": MOST, "max_length": MOST}, {"length": DEFAULT}, {"length": DEFAULT + 1},
+                     {"length": MOST}, {"length": MOST, "max_length": MOST},
+                     {"min_length": DEFAULT + 1, "length": DEFAULT + 1}]:  # fmt: skip
+            add("bounds", text, opts)
+        for opts in [{"min_length": DEFAULT + 1}, {"max_length": MOST + 1}, {"length": MOST + 1},
+                     {"min_length": MOST + 1, "max_length": MOST + 1},
+                     {"length": DEFAULT + 1, "max_length": DEFAULT}, {"min_length": 2, "length": 1},
+                     {"max_length": lc.LARGEST}, {"length": lc.LARGEST}]:  # fmt: skip
+            if builds(opts):
+                raise SystemExit(f"{opts}: options that make a parser")
+            case = {"id": w.next_id(family, f"{fmt}.refused"), "format": fmt, "options": opts}
+            cases.append({**case, "refused": {"options": True}})
 
 
 if __name__ == "__main__":

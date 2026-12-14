@@ -9,13 +9,13 @@ One is listed, which changes an answer.
 ## Ones that change an answer
 
 - **The Java port refuses a long base64 text as its host's decoder does.** For speed, it hands a
-  base64 or base64url text of 24 characters or more whose length is right, held in a `String`, a
-  `StringBuilder` or an array of octets, to `java.util.Base64`, and refuses a text that decoder
-  refuses with the reason `DECODER`, which names no position, in place of the reason and the index
-  a case states. The verdict is the case's, and every entry point that scans the text itself, a
-  `CharBuffer`'s among them, gives the case's reason and index. The rule is the suite's allowance
-  for a host's decoder, in [`conformance/cases/README.md`](../conformance/cases/README.md), The
-  reasons.
+  base64 or base64url text of 24 characters or more that its options admit and whose length is
+  right, held in a `String`, a `StringBuilder` or an array of octets, to `java.util.Base64`, and
+  refuses a text that decoder refuses with the reason `DECODER`, which names no position, in place
+  of the reason and the index a case states. The verdict is the case's, and every entry point that
+  scans the text itself, a `CharBuffer`'s among them, gives the case's reason and index. The rule is
+  the suite's allowance for a host's decoder, in
+  [`conformance/cases/README.md`](../conformance/cases/README.md), The reasons.
 
 ## Ones that change no answer
 

@@ -35,6 +35,7 @@ SPEC = lc.Spec(
             options=LENGTHS,
             reasons=reasons,
             constraints=frozenset(LENGTHS),
+            defaults=frozenset({"max_length"}),
             value=lc.an_octet_string,
             options_refused=True,
         )
