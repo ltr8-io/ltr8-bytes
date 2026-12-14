@@ -21,7 +21,7 @@ the extended hex alphabet of section 7, `base32hex`, is not read.
 | -------------------------------- | ----------------------------------------- | ------------------------------------ | --- | --- | --- |
 | One of the four encodings read   | `BytesEncoding`, an enum                  | `BytesEncoding`, one of four strings | `BytesEncoding`, one of four strings | `Encoding`, whose zero value is no encoding | `Encoding`, an enum |
 | The four                         | `BASE64`, `BASE64URL`, `BASE32`, `BASE16` | the same four, as strings            | the same four in lower case, as strings: `"base64url"` | `Base64`, `Base64URL`, `Base32`, `Base16` | `Encoding::Base64`, `Base64Url`, `Base32`, `Base16` |
-| Its name, as text                | `encoding.name()`, the enum's: `BASE64URL` | the value itself: `'base64url'`      | the value itself: `"base64url"` | `encoding.String()`: `base64url`, and `Encoding(0)` for the zero value | |
+| Its name, as text                | `encoding.name()`, the enum's: `BASE64URL` | the value itself: `'BASE64URL'`      | the value itself: `"base64url"` | `encoding.String()`: `base64url`, and `Encoding(0)` for the zero value | |
 | All of them, in the RFC's order  | `BytesEncoding.values()`                  | `BYTES_ENCODINGS`, a frozen array    | `BYTES_ENCODINGS`, a tuple | `Encodings()`, a new slice | `Encoding::ALL`, a slice, `&'static [Encoding]` |
 | Octets                           | `byte[]`                                  | `Uint8Array`, the host's             | `bytes`, the language's | `[]byte`, the language's | `Vec<u8>` answered and `&[u8]` taken, the language's |
 
