@@ -95,9 +95,9 @@ index. So it gives the suite's answer for every text, and takes no allowance for
 none of the three is to have a `DECODER`. A host's decoder is worth its place where a measurement
 says so, and the port's scan alone answers as well.
 
-**No case of the suite finds the Go's skipped line feeds.** Four of them in a text of base64, or
-eight in one of base32, leave its length whole, and the suite has no such text. A port's own tests
-hold it ([`adding-a-port.md`](adding-a-port.md), Joining the suite).
+**The `host-decoders` family holds what they take.** Four line feeds in a text of base64, or eight
+in one of base32, leave its length whole, and the Go's decoder skips them. A port that handed its
+texts to it and looked no further fails those cases.
 
 **The Python.**
 
@@ -121,7 +121,7 @@ hold it ([`adding-a-port.md`](adding-a-port.md), Joining the suite).
   `nil`.
 - The zero value of `Parser` has no encoding, and refuses to read: it has no default to fall back
   on.
-- The package is proposed as `octets`, in the module `github.com/ltr8-io/ltr8-bytes-go`:
+- The package is `octets`, in the module `github.com/ltr8-io/ltr8-bytes-go`:
   `octets.Base64.Parse(text)`. Its caller often imports the standard library's `bytes` too, and of
   two packages named `bytes` one has to be renamed at each import.
 

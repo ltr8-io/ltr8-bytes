@@ -70,12 +70,6 @@ all that its author needs.
 - The port's own tests hold what no case states:
   - a text of 16,777,216 octets, and one more, by default, and 134,217,728 and one more where
     `max_length` is that;
-  - a line feed and a carriage return, alone and in runs of a whole quantum, at the start, within
-    and after a text: `TWF`, four line feeds and `u` is no base64. A host's own decoder may skip
-    them;
-  - a character beyond U+FFFF before the index of a refusal, as in base32 U+1F600 and `AAAAA==`,
-    which is refused for `PADDING` at code point 6, where the port counts code points or UTF-16
-    units; octets in their place, where it counts those;
   - octets that are no UTF-8, where a read takes octets;
   - every text of a few characters over a small alphabet, held to the grammar of The formats, where
     the port reads by its host's decoder;
