@@ -83,9 +83,9 @@ no adapter for it.
 
 ## Joining the project
 
-1. Its column in [`surface.md`](surface.md), with its mark as a proposal gone; its row in
-   `README.md`'s table and in each of `CLAUDE.md` and [`releasing.md`](releasing.md), in place of
-   "to be written"; and its option in the issue form.
+1. Its column in [`surface.md`](surface.md), as the port is and with no mark as a proposal; its row
+   in `README.md`'s table and in each of `CLAUDE.md` and [`releasing.md`](releasing.md); and its
+   option in the issue form.
 2. A release candidate through a trusted publisher where the registry has one, with no token stored
    anywhere, approved by the owner. A Go module has no candidate: its tag is as public and as
    lasting as a release's.

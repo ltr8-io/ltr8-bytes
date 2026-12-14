@@ -4,7 +4,7 @@ A difference between two ports is a defect in one of them unless it is listed he
 what differs, why, and whether it changes an answer: one that does has a rule in the conformance
 suite, named in the entry, so that the suite expects it and nothing else.
 
-Two are listed, and one changes an answer.
+One of them changes an answer: the Java's `DECODER`.
 
 ## Ones that change an answer
 
@@ -21,6 +21,30 @@ Two are listed, and one changes an answer.
 
 ## Ones that change no answer
 
+- **What a text is differs, and with it what an index counts.** The Java reads a text, whose index
+  counts UTF-16 units, and octets, whose index counts octets. The TypeScript reads a string, and
+  counts UTF-16 units. The Python reads a `str`, and counts code points. The Go and the Rust have
+  one read of a text and of octets, and count bytes. The number is the same in each where every
+  character before the index is ASCII. It parts for base32's `PADDING` alone, which is judged before
+  the characters that stand ahead of it: the text `éAAAAA==` is refused at 6 by the Java, the
+  TypeScript and the Python, and at 7 by the Go and the Rust.
+- **A refusal of length has no index, as each host says so.** It is -1 in the Java and the Go,
+  absent in the TypeScript, and `None` in the Python and the Rust.
+- **A part of a larger text is read as each language reads one.** In the Java, `from` and `to`, and
+  in the Python, `pos` and `endpos`, give the part, and an index counts from the start of the whole
+  text. The Go and the Rust take a slice, whose start an index counts from. The TypeScript has no
+  read of a part.
+- **The Go has an encoding that is none.** Every type there has a zero value, so a read or a write
+  with the zero `Encoding`, or with the zero `Parser`, panics: it is a fault of the program, and no
+  refusal of a text. The Java, the TypeScript, the Python and the Rust have no such value, and the
+  TypeScript and the Python refuse a string that names none of the four.
+- **Some entry points are not in every port**, and no answer of the suite needs one.
+  - A read that answers nothing where it refuses: the Java, the TypeScript and the Python have one.
+    The Go and the Rust answer an `error` and a `Result`.
+  - Why a text is refused, without raising: the Python has no such read, and raises.
+  - What a parser was made of: the Go and the Rust have no name for it.
+  - The text written into a caller's array, and the counts of characters and of octets from a size:
+    the Java alone has them.
 - **A high surrogate followed by a low one may be two characters in Python.** A `str` there holds
   code points, so it can hold the two one after the other, beside the one character that they are in
   UTF-16. They are then two characters of three octets each, for the length and for a size. A Java
@@ -36,3 +60,6 @@ A port declares each capability of the suite it lacks, and skips the cases that 
 | ---------- | ----------------- |
 | Java       | none              |
 | TypeScript | `octets`: its reads take a string, and none takes octets |
+| Python     | `octets`: its reads take a `str`, and bytes are a `TypeError` |
+| Go         | `lone_surrogates`: its text is bytes, and a lone surrogate has none in UTF-8 |
+| Rust       | `lone_surrogates`: its text is UTF-8 or bytes, and neither holds one |
