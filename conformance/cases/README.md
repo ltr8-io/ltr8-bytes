@@ -309,9 +309,18 @@ Each format reads a text to octets and writes octets as text. Every accepted cas
   included, so `éAAA` is refused for its first character and not for its length.
 - **A port whose string is octets**, as Go's is, or whose read takes either, as a read in Rust may,
   has one read for a text and its octets, and counts the characters in both: an octet from 80 to BF
-  continues one and counts nothing, and any other octet counts one. The rule is the same where the
-  octets are no UTF-8, of which no case is. Only a refused text needs the count, since an accepted
-  one is ASCII, where an octet is a character. Each octet beyond ASCII is outside every alphabet.
+  continues one and counts nothing, and any other octet counts one. Only a refused text needs the
+  count, since an accepted one is ASCII, where an octet is a character.
+- **Octets that are no UTF-8** are judged by the same rules and in the same order, and the
+  `no-utf8` family holds them. The count of characters is for the length alone. Every other rule
+  takes the octets one at a time, each in its own place. An octet beyond ASCII is outside every
+  alphabet and is no `=`, whether it begins a character, continues one or does neither. The second
+  `=` of a padding is the octet next after the first, and the run that ends a base32 text is of
+  octets that are `=`. An index is that of the octet refused, so an octet from 80 to BF that
+  continues nothing is refused at its own place. A whole character beyond ASCII among them is
+  refused at its first octet. So `4d` and then the octet BF are a base16 text of two characters, a
+  right length, refused for `CHARACTER` at 2; and BF alone is of no characters, is not the empty
+  text, and is refused for `CHARACTER` at 0.
 - **Base64 and base64url** are judged from the left: a `=` that begins a quantum, follows its first
   character, or follows its second without a second `=`, is misplaced, and so is any character
   after the padding. Each refuses the other's two characters.
@@ -339,7 +348,9 @@ A port that hands base64 or base64url to its host's own decoder, for speed, may 
 decoder refuses with a reason of its own that names no position, in place of the case's reason and
 index, where `../../docs/differences.md` lists it as the port's difference, which says for which
 texts. A reader accepts such a refusal as the case's verdict for those texts alone, and checks the
-case's reason and index through an entry point the port scans itself.
+case's reason and index through an entry point the port scans itself. A port may have no such entry
+point for octets that are no UTF-8. It is then held to the verdict alone in the cases of octets that
+it may refuse so, and to the reason and the index in every other.
 
 ## The options
 
@@ -396,6 +407,7 @@ README's.
 
 | Capability | Cases | A port lacks it where |
 |---|---:|---|
+| `octets` | 549 | its reads take a string, and none takes octets |
 | `lone_surrogates` | 64 | its string cannot hold a lone surrogate, or is octets |
 
 ## The choices
@@ -419,12 +431,13 @@ answers. Each row names the cases that rest on it.
 | [`host-decoders`](host-decoders.json) | 149 | Texts that a language's own decoder takes: line feeds, carriage returns, spaces and tabs, alone and in runs that leave the length whole, lines as MIME writes them, and padding short of a quantum or past one | sections 3.2, 3.3, 4, 5, 6, 8 |
 | [`lengths`](lengths.json) | 70 | Every length to three quanta and one more | sections 4, 5, 6, 8 |
 | [`module-tables`](module-tables.json) | 48 | Refusals and reads first stated as one port's test tables, of which no port is the reference | as each case's format |
+| [`no-utf8`](no-utf8.json) | 549 | Octets that are no UTF-8: an octet that continues nothing, alone and in each place, a character cut short, overlong forms, encoded surrogates and octets that UTF-8 never has, a whole character among them, faults at once, and sizes that an option refuses | section 3.3; this README, The formats and The options |
 | [`octets`](octets.json) | 724 | Every octet value, every length to 20, long runs, base16 in each case | sections 4, 5, 6, 8; the text Python writes |
 | [`options`](options.json) | 222 | `length`, `min_length`, `max_length` at their bounds, together, before the form of the text, and refused | this README |
 | [`padding`](padding.json) | 141 | `=` in every place of a final quantum and the one before it, alone and in runs | sections 3.2, 4, 6 |
 | [`rfc-vectors`](rfc-vectors.json) | 28 | RFC 4648 section 10's test vectors | section 10 |
 | [`sampled`](sampled.json) | 600 | Texts drawn at random from each alphabet, `=` and a few others, to 64 characters | as each case's format |
-| Total | 3,256 | | |
+| Total | 3,805 | | |
 
 Every verdict and every value in the suite is computed twice: by `../tools/write_cases.py`'s own
 scan, written from this README, and by Python's codecs (`binascii.a2b_base64` in strict mode,

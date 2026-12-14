@@ -20,7 +20,7 @@ proposed beside the names is below, under What is proposed.
 | -------------------------------- | ----------------------------------------- | ------------------------------------ | --- | --- | --- |
 | One of RFC 4648's four encodings | `BytesEncoding`, an enum                  | `BytesEncoding`, one of four strings | `BytesEncoding`, one of four strings | `Encoding`, whose zero value is no encoding | `Encoding`, an enum |
 | The four                         | `BASE64`, `BASE64URL`, `BASE32`, `BASE16` | the same four, as strings            | the same four in lower case, as strings: `"base64url"` | `Base64`, `Base64URL`, `Base32`, `Base16` | `Encoding::Base64`, `Base64Url`, `Base32`, `Base16` |
-| All of them, in the RFC's order  | `BytesEncoding.values()`                  | `BYTES_ENCODINGS`, a frozen array    | `BYTES_ENCODINGS`, a tuple | `Encodings()`, a new slice | `Encoding::ALL`, an array |
+| All of them, in the RFC's order  | `BytesEncoding.values()`                  | `BYTES_ENCODINGS`, a frozen array    | `BYTES_ENCODINGS`, a tuple | `Encodings()`, a new slice | `Encoding::ALL`, a slice, `&'static [Encoding]` |
 | Octets                           | `byte[]`                                  | `Uint8Array`, the host's             | `bytes`, the language's | `[]byte`, the language's | `Vec<u8>` answered and `&[u8]` taken, the language's |
 
 ## Reading and writing
@@ -103,7 +103,8 @@ texts to it and looked no further fails those cases.
 
 - It is imported as `ltr8.bytes`, and no example binds the name `bytes`, which is the language's.
 - A text is a `str`, and an index counts code points. No read takes `bytes`, which is a `TypeError`.
-  It asks the cases of a lone surrogate, since a `str` holds one.
+  The port declares that it lacks `octets`. It asks the cases of a lone surrogate, since a `str`
+  holds one.
 - The size of a text is the octets of its UTF-8. `len(text)` is that number where `text.isascii()`,
   which reads no character of the text. Any other text is refused, for its size or its form, so only
   a refused one is encoded to be counted, and `"surrogatepass"` counts a lone surrogate as three.
@@ -133,4 +134,6 @@ texts to it and looked no further fails those cases.
   for a decoder. So the port reads and writes each by itself.
 - An option is a `usize`, unset where the builder is not given it. It cannot be given the 12 the
   suite states below zero; the contract's section The options says what the reader does with them.
+- `Encoding::ALL` is a slice and no array. An array's length is in its type, so a fifth encoding
+  would break the callers who name that type.
 - The crate needs `alloc` alone.

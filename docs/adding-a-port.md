@@ -70,7 +70,6 @@ all that its author needs.
 - The port's own tests hold what no case states:
   - a text of 16,777,216 octets, and one more, by default, and 134,217,728 and one more where
     `max_length` is that;
-  - octets that are no UTF-8, where a read takes octets;
   - every text of a few characters over a small alphabet, held to the grammar of The formats, where
     the port reads by its host's decoder;
   - an option that is no whole number, where the language lets a caller write it;
