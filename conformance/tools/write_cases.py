@@ -569,6 +569,10 @@ def padding(w: Writer) -> None:
         w.read(cases, "padding", "base32.runs", "base32", text)
     for text in ["4d==", "4d61====", "=4", "4=", "=="]:
         w.read(cases, "padding", "base16", "base16", text)
+    # A run of more than 4,096, which a port that looks at a part of a text at a time goes past.
+    for fmt, data in [("base64", "TWFu"), ("base32", "MZXW6YTB")]:
+        for text in ["=" * 4104, data + "=" * 4104]:
+            w.read(cases, "padding", f"{fmt}.long", fmt, text)
 
 
 def first_fault(w: Writer) -> None:
@@ -663,7 +667,8 @@ def options(w: Writer) -> None:
     for fmt in FORMATS:
         for opts in [{"length": -1}, {"min_length": -1}, {"max_length": -1}, {"min_length": 3, "max_length": 2},
                      {"min_length": 3, "length": 2}, {"max_length": 3, "length": 4},
-                     {"min_length": 2, "max_length": 2, "length": 3}]:  # fmt: skip
+                     {"min_length": 2, "max_length": 2, "length": 3},
+                     {"min_length": 1, "length": 0}]:  # fmt: skip
             assert not builds(opts)
             cases.append(
                 {
