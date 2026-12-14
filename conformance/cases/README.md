@@ -76,13 +76,14 @@ A case is a JSON object with these keys, in this order:
   case. A reader reports a failure by it.
 - `format`: a string, the question asked: one of the formats this README's table lists. A format
   reads a text to a value, writes a value as text, or both.
-- `options`: absent, or an object of the options the question is asked under, each named and
-  valued as this README's table of options says for the format. An option the object does not
-  name is unset. Which reads the question is asked of follows from it (Judging a case). An
-  option whose value is a list is the set the list holds, never a way of saying the option is
-  unset. A list this README says admits what it holds admits nothing when it is empty, so no
-  parser is made with it and the case refuses the options; a list that excludes what it holds
-  excludes nothing when it is empty, and the parser is made as the options are written.
+- `options`: absent, or an object of the options the question is asked under, each named and valued
+  as this README's table of options says for the format. An option the object does not name is
+  unset, and one this README gives a default then holds it. Which reads the question is asked of
+  follows from the object (Judging a case). An option whose value is a list is the set the list
+  holds, never a way of saying the option is unset. A list this README says admits what it holds
+  admits nothing when it is empty, so no parser is made with it and the case refuses the options; a
+  list that excludes what it holds excludes nothing when it is empty, and the parser is made as the
+  options are written.
 - At most one of:
   - `input`: a text value (below), read by the format.
   - `octets`: a string of lower-case base16 digits, the octets read by a format this README says
@@ -101,11 +102,13 @@ A case is a JSON object with these keys, in this order:
     names no position. With `value`, the port's writer refuses the value, and `index` is absent: a
     value has no position. The reason is the case's name for why the value is refused, and a
     port's writer refusal need not carry it as data (Judging a case).
-  - `constraint`, a string, the name of the option the value read breaks, as `options` names it,
-    or of a rule this README lists for the format: one its parser holds every value to, which no
-    option sets. The text is of the format, and the port refuses its value with its constraint
-    refusal, naming that option or rule. A port names a constraint as it names the option or the
-    rule, in its own casing: `allow_idn` is `ALLOW_IDN` or `allowIdn`, and nothing else.
+  - `constraint`, a string, the name of the option broken, as `options` names it, which the case
+    sets or which has a default; or of a rule this README lists for the format: one its parser
+    holds every value to, which no option sets. The port refuses with its constraint refusal,
+    naming that option or rule, and no index. What breaks it is the value read, from a text of the
+    format, unless this README says that the constraint is on the text: then the text is refused
+    for it whether or not it is of the format. A port names a constraint as it names the option or
+    the rule, in its own casing: `allow_idn` is `ALLOW_IDN` or `allowIdn`, and nothing else.
   - `options`, the value `true`: building a parser with the case's options is refused.
 - `accepted`: the value read, in the shape this README gives the format. A format that answers
   only whether a text is of it reads no value: its `accepted` is `true` where the text is of it
@@ -133,9 +136,9 @@ text, so a reader tells a text written as an array by its content. A port whose 
 cannot hold a lone surrogate declares that it lacks the capability `lone_surrogates` (below).
 
 A text that holds a lone surrogate has no octets: no UTF-8 encodes it, and it is never read as
-octets. An encoder that writes U+FFFD in its place, as JavaScript's `TextEncoder` and Java's
-`String.getBytes` do, gives the octets of another text, so a reader that reads a case's `input`
-as its UTF-8 octets asks no such read of such an input.
+octets. An encoder that writes another character in its place, as JavaScript's `TextEncoder` writes
+U+FFFD and Java's `String.getBytes` a question mark, gives the octets of another text, so a reader
+that reads a case's `input` as its UTF-8 octets asks no such read of such an input.
 
 ## Indexes and lengths
 
@@ -150,8 +153,12 @@ outside the text, or inside a character, fails the case: the reader never reads 
 
 A length a format judges a text by, a whole number of quanta or a maximum, counts code points too,
 unless this README says otherwise for the format. Most texts are ASCII, where every unit agrees. A
-length an option states is another: it counts the value's own unit, which this README names for
-the option, and not the text's.
+length an option states of the value counts the value's own unit, which this README names for the
+option.
+
+A length an option states of the text is the number of octets of its UTF-8, in every port. A lone
+surrogate, which has no UTF-8, counts three, and a surrogate pair four. Where the input is `octets`,
+the length is their number.
 
 ## Judging a case
 
@@ -181,9 +188,12 @@ case:
   none. The refusal answered without raising gives the same. Every other read refuses. A port that
   gives the format no raising read, only a boolean or an absent value, is held to the verdict
   alone.
-- **Refused, with a constraint.** The raising read raises the port's constraint refusal, naming
-  the case's option or rule. The judgement by the case's options of the value read with none
-  names the same. Every other read refuses.
+- **Refused, with a constraint.** The raising read raises the port's constraint refusal, naming the
+  case's option or rule, and the refusal answered without raising names the same. So does the
+  judgement, by the case's options, of the value that the text reads to with every option taken away
+  that names a constraint on the value, and none that names one on the text. The judgement is not
+  asked where the constraint is on the text, since no value is judged, nor where no read of the port
+  gives the value, as where each holds the rule that is broken. Every other read refuses.
 - **Refused, the options.** Making the parser with the case's options is refused. This is a
   verdict alone: a case never states why options admit nothing, and the names a port gives to why
   are its own, in its language's idiom.
@@ -286,7 +296,8 @@ Each format reads a text to octets and writes octets as text. Every accepted cas
   section 3.3 requires. Base32 is upper case only; base16 is read in either case, mixed included
   (section 8 calls it case-insensitive).
 - **The length** of a text, in code points, is a whole number of the format's quanta, and is judged
-  before any character.
+  before any character. It counts code points through every read, one of the text's UTF-8 octets
+  included, so `éAAA` is refused for its first character and not for its length.
 - **Base64 and base64url** are judged from the left: a `=` that begins a quantum, follows its first
   character, or follows its second without a second `=`, is misplaced, and so is any character
   after the padding. Each refuses the other's two characters.
@@ -318,21 +329,49 @@ case's reason and index through an entry point the port scans itself.
 
 ## The options
 
-A parser of any format takes these options, each an integer, each unset until given. They judge the
-number of octets the text holds, once the text is of the format: a text not of the format is
-refused for that first.
+A parser of any format takes these options, each an integer of octets, and judges the number of
+octets the text holds. They are judged before any character of the text is read, so a text they
+refuse is refused for that, whatever else is wrong with it.
 
-| Option | Admits | Constraint |
-|---|---|---|
-| `min_length` | at least this many octets | `min_length` |
-| `max_length` | at most this many octets | `max_length` |
-| `length` | exactly this many octets | `length` |
+| Option | Admits | Where a case does not set it | Constraint |
+|---|---|---|---|
+| `min_length` | at least this many octets, 0 to 128 MiB | any number | `min_length` |
+| `max_length` | at most this many octets, 0 to 128 MiB | 16 MiB, or any number where `length` is set | `max_length` |
+| `length` | exactly this many octets, 0 to 128 MiB | any number | `length` |
 
-Where the octets break more than one, the constraint named is the first of `min_length`,
+16 MiB is 16,777,216 octets, and 128 MiB is 134,217,728. The default and the upper bound are the
+library's own and no standard's: RFC 4648 bounds no text. A read of a range holds the range's text
+alone. Writing is not limited.
+
+**The number is counted from the size of the text**: the octets of its UTF-8, a lone surrogate
+three, less the `=` that end it, up to two in base64 and base64url, six in base32 and none in
+base16; that many characters of 6, 6, 5 and 4 bits hold the whole octets counted. For a text of the
+format it is the number of octets read. For any other it decides alone whether the options or the
+form refuse the text: `TW$=` counts two, and is refused for its `$` where `length` is 2 and for its
+length where `length` is 3. Every read counts the same, one of octets included.
+
+Where the number breaks more than one option, the constraint named is the first of `min_length`,
 `max_length`, `length`. A parser is not built, and the case is `{"options": true}`, where an option
-is negative, `min_length` is above `max_length`, or `length` is outside them: options that admit
-nothing. Options are the library's own surface, which RFC 4648 does not speak of; their answers
-are this README's.
+is negative or above 128 MiB, `min_length` is above `max_length`, set or not, or `length` is outside
+them: options that admit nothing. A `max_length` of 0 admits the empty text.
+
+A `length` needs no `max_length` beside it: it is a choice of one size, and a `min_length` is not.
+So a `length` of 20 MiB makes a parser, and a `min_length` of 20 MiB makes one only with a
+`max_length` of as much.
+
+No case holds a text of 16 MiB. The suite states the two sizes by the options that make a parser and
+those that make none. That a read refuses a text past either is held by each port's own tests, which
+make the text: at 16,777,216 octets and one more by default, and at 134,217,728 and one more where
+`max_length` is that.
+
+Options are the library's own surface, which RFC 4648 does not speak of; their answers are this
+README's.
+
+## The capabilities
+
+| Capability | Cases | A port lacks it where |
+|---|---:|---|
+| `lone_surrogates` | 64 | its string cannot hold a lone surrogate |
 
 ## The choices
 
@@ -348,17 +387,18 @@ answers. Each row names the cases that rest on it.
 | Family | Cases | What it aims at | Answers from |
 |---|---:|---|---|
 | [`alphabets`](alphabets.json) | 554 | Each ASCII character in a quantum of each format, of the alphabet or not | RFC 4648 sections 3.3, 4, 5, 6, 8 |
-| [`beyond-ascii`](beyond-ascii.json) | 288 | Characters beyond ASCII in each place of a quantum, and added to one | section 3.3; the length in code points |
+| [`beyond-ascii`](beyond-ascii.json) | 312 | Characters beyond ASCII in each place of a quantum, added to one, about 24 characters in base64, and before the index of a base32 text's padding | section 3.3; the length in code points |
+| [`choice-length-limit`](choice-length-limit.json) | 311 | Numbers of octets at a limit and either side, in texts beyond ASCII, malformed and padded; the default and the upper bound, by the options that make a parser and those that make none | this README, The options |
 | [`choice-trailing-bits`](choice-trailing-bits.json) | 62 | Final characters with bits beyond the last octet set, accepted | the library's choice, under section 3.5 |
 | [`first-fault`](first-fault.json) | 35 | Texts with two faults, refused for the one judged first | this README's order |
 | [`lengths`](lengths.json) | 70 | Every length to three quanta and one more | sections 4, 5, 6, 8 |
 | [`module-tables`](module-tables.json) | 48 | Refusals and reads first stated as one port's test tables, of which no port is the reference | as each case's format |
 | [`octets`](octets.json) | 724 | Every octet value, every length to 20, long runs, base16 in each case | sections 4, 5, 6, 8; the text Python writes |
-| [`options`](options.json) | 207 | `length`, `min_length`, `max_length` at their bounds, together, after a syntax refusal, and refused | this README |
+| [`options`](options.json) | 222 | `length`, `min_length`, `max_length` at their bounds, together, before the form of the text, and refused | this README |
 | [`padding`](padding.json) | 141 | `=` in every place of a final quantum and the one before it, alone and in runs | sections 3.2, 4, 6 |
 | [`rfc-vectors`](rfc-vectors.json) | 28 | RFC 4648 section 10's test vectors | section 10 |
 | [`sampled`](sampled.json) | 600 | Texts drawn at random from each alphabet, `=` and a few others, to 64 characters | as each case's format |
-| Total | 2,757 | | |
+| Total | 3,107 | | |
 
 Every verdict and every value in the suite is computed twice: by `../tools/write_cases.py`'s own
 scan, written from this README, and by Python's codecs (`binascii.a2b_base64` in strict mode,
