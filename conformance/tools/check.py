@@ -31,6 +31,7 @@ SPEC = lc.Spec(
         name: lc.Format(
             name,
             writes=True,
+            octets=True,
             written=True,
             options=LENGTHS,
             reasons=reasons,

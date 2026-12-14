@@ -9,8 +9,10 @@ the index are this file's ``scan``, written from the rules ``../cases/README.md`
 written only where the two agree on the verdict and the octets; a disagreement stops the writer,
 since one of them is wrong.
 
-The length of a text, a whole number of quanta, is counted in code points (the contract's rule). The
-number of octets its options judge is ``count``'s, which is held to the codecs' octets wherever a
+The length of a text, a whole number of quanta, is counted in code points (the contract's rule). A
+text given as octets that are no UTF-8 is scanned octet by octet, and its length is counted as the
+README says, in the octets that continue no character. The number of octets its options judge is
+``count``'s, which is held to the codecs' octets wherever a
 text is accepted.
 
 ``--check`` writes nothing, and exits 1 if a file differs from what this script would write.
@@ -58,11 +60,12 @@ BEYOND_ASCII = [0x80, 0xA0, 0xE9, 0x100, 0x2028, 0x3000, 0xFEFF, 0xFF10, 0xFF21,
 # The rules the README states, as a scan.
 
 
-def scan(fmt: str, units: list[int]):
+def scan(fmt: str, units: list[int], characters: int):
     """The answer the README's rules give a text of ``units``: ``("accepted", octets)`` or
     ``("refused", reason, index)``, the index None where the reason names none. ``units`` are the
-    text's code points."""
-    if len(units) % QUANTUM[fmt]:
+    text's code points, or its octets where those are no UTF-8, and ``characters`` is its length,
+    fewer than its octets where one continues a character."""
+    if characters % QUANTUM[fmt]:
         return ("refused", "LENGTH", None)
     if fmt in ("base64", "base64url"):
         return scan_base64(fmt, units)
@@ -130,21 +133,27 @@ def scan_base32(units: list[int]):
 
 def scan_base16(units: list[int]):
     out = bytearray()
-    for i in range(0, len(units), 2):
-        high, low = value_of("base16", units[i]), value_of("base16", units[i + 1])
-        if high < 0 or low < 0:
-            return ("refused", "CHARACTER", i if high < 0 else i + 1)
-        out.append(high << 4 | low)
+    high = 0
+    for i, c in enumerate(units):
+        v = value_of("base16", c)
+        if v < 0:
+            return ("refused", "CHARACTER", i)
+        if i % 2:
+            out.append(high << 4 | v)
+        high = v
     return ("accepted", bytes(out))
 
 
 # Python's codecs: the verdict and the octets, read by code that shares nothing with the scan.
 
 
-def independent(fmt: str, text: str) -> bytes | None:
-    if any(ord(c) > 0x7F for c in text):
+def independent(fmt: str, text: str | bytes) -> bytes | None:
+    if isinstance(text, bytes):
+        data = text
+    elif any(ord(c) > 0x7F for c in text):
         return None
-    data = text.encode("ascii")
+    else:
+        data = text.encode("ascii")
     # Python 3.11's strict base64 takes padding after a whole quantum, `TWFu==` and `TWFu====`.
     if fmt in ("base64", "base64url") and (len(data) % 4 or data.endswith(b"===")):
         return None
@@ -197,11 +206,19 @@ class Writer:
     def read(
         self, cases: list[dict], family: str, group: str, fmt: str, text, options=None
     ) -> dict:
-        cps = lc.code_points(text)
+        """Adds the case of ``text``, or of octets that are no UTF-8 of one, given as ``bytes``."""
+        if isinstance(text, bytes):
+            units, whole = list(text), text
+            characters = sum(o & 0xC0 != 0x80 for o in text)
+            size = len(text)
+        else:
+            units = lc.code_points(text)
+            whole = "".join(map(chr, units))
+            characters, size = len(units), utf8_size(units)
         if not builds(options or {}):
             raise SystemExit(f"{options}: a text read under options that make no parser")
-        answer = scan(fmt, cps)
-        verdict = independent(fmt, "".join(map(chr, cps)))
+        answer = scan(fmt, units, characters)
+        verdict = independent(fmt, whole)
         octets = answer[1] if answer[0] == "accepted" else None
         if (verdict is None) != (octets is None) or (octets is not None and verdict != octets):
             raise SystemExit(
@@ -210,8 +227,11 @@ class Writer:
         case = {"id": self.next_id(family, group), "format": fmt}
         if options:
             case["options"] = options
-        case["input"] = lc.text(text)
-        held = count(fmt, cps)
+        if isinstance(text, bytes):
+            case["octets"] = text.hex()
+        else:
+            case["input"] = lc.text(text)
+        held = count(fmt, units, size)
         if octets is not None and held != len(octets):
             raise SystemExit(f"{fmt} {text!r}: {held} octets counted, and {len(octets)} read")
         broken = constraint(options or {}, held)
@@ -229,14 +249,23 @@ class Writer:
         return case
 
 
-def count(fmt: str, units: list[int]) -> int:
-    """The octets a text holds by its size alone, as the README says: the octets of its UTF-8, a
-    lone surrogate three, less the ``=`` that end it."""
-    size = sum(1 if c < 0x80 else 2 if c < 0x800 else 3 if c < 0x10000 else 4 for c in units)
+def utf8_size(units: list[int]) -> int:
+    """The octets of the UTF-8 of code points, a lone surrogate three."""
+    return sum(1 if c < 0x80 else 2 if c < 0x800 else 3 if c < 0x10000 else 4 for c in units)
+
+
+def count(fmt: str, units: list[int], size: int) -> int:
+    """The octets a text holds by its size alone, as the README says: the octets of its UTF-8, or
+    those it is given as, less the ``=`` that end it."""
     pads = 0
     while pads < PADS[fmt] and pads < len(units) and units[-1 - pads] == ord("="):
         pads += 1
     return (size - pads) * BITS[fmt] // 8
+
+
+def counted(fmt: str, text: str) -> int:
+    units = lc.code_points(text)
+    return count(fmt, units, utf8_size(units))
 
 
 def greatest(options: dict) -> int:
@@ -281,6 +310,7 @@ def families() -> tuple[list[lc.Family], list[lc.Family]]:
     sampled(w)
     length_limit(w)
     host_decoders(w)
+    no_utf8(w)
     return w.families, []
 
 
@@ -325,6 +355,106 @@ def host_decoders(w: Writer) -> None:
                       ("base32", "MZXW6YTBAAAAAAA=A"), ("base32", "MY=============="),
                       ("base16", "0x4d"), ("base16", "4d:6"), ("base16", "+4")]:  # fmt: skip
         w.read(cases, "host-decoders", f"{fmt}.padding" if fmt != "base16" else fmt, fmt, text)
+
+
+def no_utf8(w: Writer) -> None:
+    family = "no-utf8"
+    cases = w.family(
+        family,
+        "Octets that are no UTF-8 of a text, each refused: octets that continue no character, ones"
+        " that begin one and are not continued, forms that UTF-8 does not have, a whole character"
+        " beyond ASCII among them, and two faults or more at once, so that the order shows.",
+    )
+    e_acute, grinning = "\u00e9".encode(), "\U0001f600".encode()
+    # An `=` and an `M` in two octets, a NUL in two and in three, an encoded surrogate of each half
+    # and the two as a pair, a code point past the last, and octets that UTF-8 has nowhere.
+    forms = [b"\xc0\xbd", b"\xc1\x8d", b"\xc0\x80", b"\xe0\x80\x80", b"\xed\xa0\x80",
+             b"\xed\xb0\x80", b"\xed\xa0\xbd\xed\xb8\x80", b"\xf4\x90\x80\x80",
+             b"\xf5\x80\x80\x80", b"\xfe", b"\xff"]  # fmt: skip
+    # The order of judgement: the length, then in base32 the run of padding, then from the left.
+    sixty_four = [b"T=\xbf$", b"T=\xbf$$", b"$=\xbf==", b"\xbfT===", b"=\xbf===", b"TQ=\xbf=",
+                  b"TQ=\xff", b"TQ\xbf==", b"TQ\xff=", b"TWE\xbf=", b"TWE=\xbf", b"TWE=\xbf=",
+                  b"TQ==\xbf", b"TQ==\xff", b"TQ==\xff\xff\xff\xff", b"TWE=\xbfTWFu",
+                  b"TWFuT=\xbf==", b"TWFu$\xff==", b"TWFu\xff$=="]  # fmt: skip
+    orders = {
+        "base64": sixty_four,
+        "base64url": sixty_four,
+        "base32": [b"MY======\xbf", b"MY=====\xbf=", b"MY====\xbf==", b"MY\xbf======",
+                   b"\xbfMY======", b"\xbfM=======", b"M\xff======", b"MZXW6Y==\xbf",
+                   b"MZXW6Y\xbf==", b"\xff=======", b"\xff========", b"$\xbf=======",
+                   b"$\xbf======", b"my\xbf======", b"MZXW6YT\xff=======\xbf=",
+                   b"MZXW6YTB========\xbf", b"MZXW6YTB\xbf========"],
+        "base16": [b"$\xbf", b"$\xbf4", b"4\xbf$", b"4\xbf=", b"=\xbf=", b"==\xbf", b"4d=\xbf=",
+                   b"4d\xbf==", b"g\xff", b"\xffg", b"\xff\xff\xff", b"4d4\xbfg", b"4dg\xbf4",
+                   b"04dbbf\xbf"],
+    }  # fmt: skip
+    for fmt in FORMATS:
+        stem = {"base32": b"MZXW6YTB", "base16": b"4d"}.get(fmt, b"TWFu")
+        n = QUANTUM[fmt]
+
+        def add(group: str, text: bytes, options: dict | None = None, fmt: str = fmt) -> None:
+            w.read(cases, family, f"{fmt}.{group}", fmt, text, options)
+
+        # Alone. An octet that continues nothing is no character, and the text is not the empty one.
+        for text in [b"\xbf", b"\x80", b"\xbf" * n, b"\xc3", b"\xc3" * n, b"\xff", b"\xff" * n]:
+            add("alone", text)
+        # One that continues nothing, added in each place, and put in place of each character.
+        for at in range(n + 1):
+            add("added", stem[:at] + b"\xbf" + stem[at:])
+        for at in range(n):
+            add("placed", stem[:at] + b"\x80" + stem[at + 1 :])
+        # After whole quanta, and after a part of one.
+        for text in [stem * 2, stem * 4]:
+            add("after", text + b"\xbf")
+        for text in [stem + b"\xbf" + stem, stem + b"\xbf" * n, stem + b"\xbf" * (n + 1)]:
+            add("after", text)
+        for part in range(1, n):
+            add("after-part", stem + stem[:part] + b"\xbf")
+            if part < n - 1:
+                add("after-part", stem + stem[:part] + b"\xbf" * (n - part))
+        # One that begins a character and is not continued, or not to its end.
+        for lead in [b"\xc3", b"\xe2", b"\xf0", b"\xe2\x82", b"\xf0\x9f\x98"]:
+            add("lead", stem[:-1] + lead)
+            add("lead", stem + lead)
+            add("lead", lead + stem[1:])
+        for form in forms:
+            add("form", stem[:-1] + form)
+            add("form", stem + form)
+            add("form", form + stem[1:])
+        # A whole character beyond ASCII, refused at its first octet unless a fault is before it.
+        for character in (e_acute, grinning):
+            add("whole", stem[:1] + character + stem[2:] + b"\xbf")
+            if n > 2:
+                add("whole", stem[:-1] + character + b"\xbf")
+            add("whole", b"\xbf" + character + stem[1:])
+            add("whole", stem + character + b"\xbf")
+            add("whole", b"\xff" + character + stem[2:])
+        if fmt == "base32":
+            # The run of padding is judged first, and its index counts the octets before it.
+            add("whole", b"\xbf" + e_acute + b"AAAAA==")
+            add("whole", grinning + b"\xbfAAAAA==")
+        for text in orders[fmt]:
+            add("order", text)
+        # About the lengths from which a port may hand octets to its host's decoder.
+        for quanta in (24 // n, 64 // n):
+            before = stem * (quanta - 1)
+            add("long", before + stem[:-1] + b"\xff")
+            add("long", before + stem[:-1] + b"\xbf")
+            add("long", before + b"\xbf" * n)
+            add("long", before + stem + b"\xbf")
+        add("long", stem * (16 // n) + b"\xbf" * 48)
+        # The options judge the size, which is in octets, before the length, which is in characters.
+        sized = [stem + b"\xbf", stem + b"\xbf" * n, stem[:-1] + b"\xbf", b"\xbf", b"\xff" * n]
+        if fmt != "base16":
+            padded = {"base32": b"MY======"}.get(fmt, b"TQ==")
+            sized += [padded + b"\xbf", b"\xbf" + padded]
+        for text in sized:
+            held = count(fmt, list(text), len(text))
+            add("sized", text, {"length": held})
+            add("sized", text, {"length": held + 1})
+            add("sized", text, {"min_length": held + 1})
+            if held:
+                add("sized", text, {"max_length": held - 1})
 
 
 def rfc_vectors(w: Writer) -> None:
@@ -521,7 +651,7 @@ def options(w: Writer) -> None:
         # The group syntax-first stood here, and its name is not given again.
         for opts in [{"length": 9}, {"min_length": 9}, {"max_length": 0}]:
             w.read(cases, "options", f"{fmt}.length-first", fmt, text, opts)
-        held = count(fmt, lc.code_points(text))
+        held = counted(fmt, text)
         for opts in [{"length": held}, {"min_length": held}, {"max_length": held}]:
             w.read(cases, "options", f"{fmt}.form-next", fmt, text, opts)
     # Two options broken at once: min_length is judged first, then max_length, then length.
@@ -618,7 +748,7 @@ def length_limit(w: Writer) -> None:
                 add("malformed", text, {"min_length": 6, "max_length": 6})
         # An `=` that ends the text is not counted, up to as many as the encoding has.
         for text in ["=", "==", "====", "========", "TQ===", "AAAAAAAA========"]:
-            for held in (count(fmt, lc.code_points(text)),):
+            for held in (counted(fmt, text),):
                 add("padding", text, {"max_length": held})
                 add("padding", text, {"length": held + 1})
                 if held:
