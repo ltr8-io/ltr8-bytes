@@ -18,16 +18,20 @@ limit, to 128 MiB at most: [`docs/surface.md`](docs/surface.md) names the option
 library's and no standard's, and count the octets and not the text. More than that takes a decoder
 of one's own. Writing is not limited.
 
-The project is being set up. The library is written and confirmed in Java and TypeScript first,
-and moves to the ports' repositories here once both have confirmed it; nothing is released.
-[`docs/surface.md`](docs/surface.md) gives each question and its name in each language.
+The project is being set up. The Java and the TypeScript each hold a first implementation, and
+nothing is released. The Python, the Go and the Rust are to be written.
+[`docs/surface.md`](docs/surface.md) gives each question and its name in each language, proposed for
+those three.
 
 ## The ports
 
-| Port       | Repository                                                                | Package              | Released | Minimum runtime               |
-| ---------- | ------------------------------------------------------------------------- | -------------------- | -------- | ----------------------------- |
-| Java       | [ltr8-bytes-java](https://github.com/ltr8-io/ltr8-bytes-java)             | `io.ltr8:ltr8-bytes` | nothing  | Java 21                       |
-| TypeScript | [ltr8-bytes-typescript](https://github.com/ltr8-io/ltr8-bytes-typescript) | `@ltr8/bytes`        | nothing  | Node 24, or a current browser |
+| Port       | Repository                                                                | Package                            | Released      | Minimum runtime               |
+| ---------- | ------------------------------------------------------------------------- | ---------------------------------- | ------------- | ----------------------------- |
+| Java       | [ltr8-bytes-java](https://github.com/ltr8-io/ltr8-bytes-java)             | `io.ltr8:ltr8-bytes`               | nothing       | Java 21                       |
+| TypeScript | [ltr8-bytes-typescript](https://github.com/ltr8-io/ltr8-bytes-typescript) | `@ltr8/bytes`                      | nothing       | Node 24, or a current browser |
+| Python     | [ltr8-bytes-python](https://github.com/ltr8-io/ltr8-bytes-python)         | `ltr8-bytes`                       | to be written | Python 3.11                   |
+| Go         | [ltr8-bytes-go](https://github.com/ltr8-io/ltr8-bytes-go)                 | `github.com/ltr8-io/ltr8-bytes-go` | to be written | Go 1.26                       |
+| Rust       | [ltr8-bytes-rust](https://github.com/ltr8-io/ltr8-bytes-rust)             | `ltr8-bytes`                       | to be written | Rust 1.85                     |
 
 This table is the record of what is released, and is changed with each release. Each port's
 README says how to install and use it.

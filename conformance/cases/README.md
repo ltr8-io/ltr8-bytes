@@ -178,6 +178,9 @@ port's name for each:
 - why and where a text is refused, answered without raising;
 - a write.
 
+In a language that raises nothing, as Go and Rust, the read that raises a refusal is the one that
+returns it as an error. What this contract says of a refusal raised holds of one returned.
+
 A reader asks a case through every one of these its port has. A port that lacks a read of a range
 or a refusal answered without raising skips no case for it, and declares nothing; a port that
 cannot answer a case at all declares a capability (below). The reader holds each answer to the
@@ -298,6 +301,11 @@ Each format reads a text to octets and writes octets as text. Every accepted cas
 - **The length** of a text, in code points, is a whole number of the format's quanta, and is judged
   before any character. It counts code points through every read, one of the text's UTF-8 octets
   included, so `éAAA` is refused for its first character and not for its length.
+- **A port whose string is octets**, as Go's is, or whose read takes either, as a read in Rust may,
+  has one read for a text and its octets, and counts the characters in both: an octet from 80 to BF
+  continues one and counts nothing, and any other octet counts one. The rule is the same where the
+  octets are no UTF-8, of which no case is. Only a refused text needs the count, since an accepted
+  one is ASCII, where an octet is a character. Each octet beyond ASCII is outside every alphabet.
 - **Base64 and base64url** are judged from the left: a `=` that begins a quantum, follows its first
   character, or follows its second without a second `=`, is misplaced, and so is any character
   after the padding. Each refuses the other's two characters.
@@ -364,6 +372,17 @@ those that make none. That a read refuses a text past either is held by each por
 make the text: at 16,777,216 octets and one more by default, and at 134,217,728 and one more where
 `max_length` is that.
 
+A 0 is a number that a caller sets, and no option left out: a `max_length` or a `length` of 0 admits
+the empty text alone. A language whose options are fields with a zero value tells the two apart, as
+with a pointer in Go.
+
+A port whose type for an option cannot hold a number that a case states cannot be given it, and that
+is its refusal. Twelve cases state one below 0, `options.<format>.refused.1` to `.3` of each of the
+four formats, which an unsigned integer cannot hold. Its reader passes those, as cases run and not
+skipped, and asserts their number. Where a language lets a caller give what is no whole number, the
+port refuses it as its language refuses a wrong argument. No case states that, and each port tests
+it for itself.
+
 Options are the library's own surface, which RFC 4648 does not speak of; their answers are this
 README's.
 
@@ -371,7 +390,7 @@ README's.
 
 | Capability | Cases | A port lacks it where |
 |---|---:|---|
-| `lone_surrogates` | 64 | its string cannot hold a lone surrogate |
+| `lone_surrogates` | 64 | its string cannot hold a lone surrogate, or is octets |
 
 ## The choices
 

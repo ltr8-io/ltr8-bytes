@@ -14,20 +14,25 @@ this repository for changes and updates the website from them, so what is on `ma
 website's source. The manager does not edit the website: what the website should say is written
 here.
 
-The project is being set up. The library is written and confirmed in Java and TypeScript first,
-and moves to the ports' repositories here once both have confirmed it. Nothing is released. The
-stated cases of the conformance suite are written, in `conformance/cases/`; the comparison of
-ports is not. `docs/surface.md` gives each question and its name in each port.
+The project is being set up. The Java's and the TypeScript's first implementations are merged in
+their repositories, and nothing is released. The conformance suite's stated cases are written, in
+`conformance/cases/`, and each port's own test asks them. The comparison of ports is not written.
+The Python, the Go and the Rust are to be written: each repository holds a licence and a stub of its
+README. `docs/surface.md` gives each question and its name in each port, and what is proposed for
+those three.
 
 ## The ports
 
 Each is its own repository, a sibling directory of this one, with its own `CLAUDE.md`, build,
 history and release steps. Its issues are here.
 
-| Port       | Directory                  | Repository                      | Package                             |
-| ---------- | -------------------------- | ------------------------------- | ----------------------------------- |
-| Java       | `../ltr8-bytes-java`       | `ltr8-io/ltr8-bytes-java`       | `io.ltr8:ltr8-bytes`, Maven Central |
-| TypeScript | `../ltr8-bytes-typescript` | `ltr8-io/ltr8-bytes-typescript` | `@ltr8/bytes`, npm                  |
+| Port       | Directory                  | Repository                      | Package                                         |
+| ---------- | -------------------------- | ------------------------------- | ----------------------------------------------- |
+| Java       | `../ltr8-bytes-java`       | `ltr8-io/ltr8-bytes-java`       | `io.ltr8:ltr8-bytes`, Maven Central             |
+| TypeScript | `../ltr8-bytes-typescript` | `ltr8-io/ltr8-bytes-typescript` | `@ltr8/bytes`, npm                              |
+| Python     | `../ltr8-bytes-python`     | `ltr8-io/ltr8-bytes-python`     | `ltr8-bytes`, PyPI                              |
+| Go         | `../ltr8-bytes-go`         | `ltr8-io/ltr8-bytes-go`         | `github.com/ltr8-io/ltr8-bytes-go`, a Go module |
+| Rust       | `../ltr8-bytes-rust`       | `ltr8-io/ltr8-bytes-rust`       | `ltr8-bytes`, crates.io                         |
 
 A new port's directory is `../ltr8-bytes-<language>` and its repository
 `ltr8-io/ltr8-bytes-<language>`.
@@ -95,6 +100,9 @@ A new port's directory is `../ltr8-bytes-<language>` and its repository
   | ------------------ | ------------------------------------------------------ |
   | `port: java`       | Affects the Java port                                  |
   | `port: typescript` | Affects the TypeScript port                            |
+  | `port: python`     | Affects the Python port                                |
+  | `port: go`         | Affects the Go port                                    |
+  | `port: rust`       | Affects the Rust port                                  |
   | `all ports`        | Affects every port                                     |
   | `conformance`      | The conformance suite or a disagreement between ports  |
   | `hub`              | The hub itself: its documents, its process             |
