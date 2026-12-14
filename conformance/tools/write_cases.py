@@ -145,6 +145,9 @@ def independent(fmt: str, text: str) -> bytes | None:
     if any(ord(c) > 0x7F for c in text):
         return None
     data = text.encode("ascii")
+    # Python 3.11's strict base64 takes padding after a whole quantum, `TWFu==` and `TWFu====`.
+    if fmt in ("base64", "base64url") and (len(data) % 4 or data.endswith(b"===")):
+        return None
     try:
         if fmt == "base64":
             return binascii.a2b_base64(data, strict_mode=True)
@@ -277,7 +280,51 @@ def families() -> tuple[list[lc.Family], list[lc.Family]]:
     test_tables(w)
     sampled(w)
     length_limit(w)
+    host_decoders(w)
     return w.families, []
+
+
+def host_decoders(w: Writer) -> None:
+    cases = w.family(
+        "host-decoders",
+        "Texts that a language's own decoder takes and RFC 4648 refuses: line feeds, carriage"
+        " returns, spaces and tabs, alone and in runs that leave the length whole, and padding"
+        " short of a quantum or past one.",
+    )
+    # A whole text, the same cut within its last quantum, and one with padding, cut within it.
+    stems = {
+        "base64": ("TWFu", ("TWF", "u"), ("TQ=", "=")),
+        "base64url": ("TWFu", ("TWF", "u"), ("TQ=", "=")),
+        "base32": ("MZXW6YTB", ("MZXW6YT", "B"), ("MY=====", "=")),
+        "base16": ("4d", ("4", "d"), None),
+    }
+    for fmt, (stem, cut, padded) in stems.items():
+        n = QUANTUM[fmt]
+        for run in ("\n" * n, "\r" * n, "\r\n" * (n // 2), " " * n, "\t" * n):
+            texts = [run, run + stem, cut[0] + run + cut[1], stem + run]
+            if padded:
+                texts += [padded[0] + run + padded[1], padded[0] + padded[1] + run]
+            for text in texts:
+                w.read(cases, "host-decoders", f"{fmt}.run", fmt, text)
+        # One at either end, which a pattern or a trim may take. The length is not whole.
+        for text in (stem + "\n", stem + "\r\n" * (2 if n == 2 else 1), "\n" + stem, stem + " "):
+            if len(text) % n:
+                w.read(cases, "host-decoders", f"{fmt}.one", fmt, text)
+        # Two lines as MIME and PEM write them, each ended, whole in length with their line ends.
+        for end in ("\r\n", "\n"):
+            first = stem * (76 // len(stem))
+            rest = stem * 2
+            while len(first + end + rest + end) % n:
+                rest += end[-1]
+            w.read(cases, "host-decoders", f"{fmt}.lines", fmt, first + end + rest + end)
+    for fmt, text in [("base64", "TWFuTWFu===="), ("base64", "TQ======"), ("base64", "TWE====="),
+                      ("base64", "TWFu========"), ("base64url", "TWFuTWFu===="),
+                      ("base64url", "TQ======"), ("base64url", "TWE====="),
+                      ("base64url", "TWFu========"), ("base32", "AAAAAAA=A"),
+                      ("base32", "AAAAAAA=AAAAAAAA"), ("base32", "77LQ======"),
+                      ("base32", "MZXW6YTBAAAAAAA=A"), ("base32", "MY=============="),
+                      ("base16", "0x4d"), ("base16", "4d:6"), ("base16", "+4")]:  # fmt: skip
+        w.read(cases, "host-decoders", f"{fmt}.padding" if fmt != "base16" else fmt, fmt, text)
 
 
 def rfc_vectors(w: Writer) -> None:

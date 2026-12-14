@@ -410,6 +410,7 @@ answers. Each row names the cases that rest on it.
 | [`choice-length-limit`](choice-length-limit.json) | 311 | Numbers of octets at a limit and either side, in texts beyond ASCII, malformed and padded; the default and the upper bound, by the options that make a parser and those that make none | this README, The options |
 | [`choice-trailing-bits`](choice-trailing-bits.json) | 62 | Final characters with bits beyond the last octet set, accepted | the library's choice, under section 3.5 |
 | [`first-fault`](first-fault.json) | 35 | Texts with two faults, refused for the one judged first | this README's order |
+| [`host-decoders`](host-decoders.json) | 149 | Texts that a language's own decoder takes: line feeds, carriage returns, spaces and tabs, alone and in runs that leave the length whole, lines as MIME writes them, and padding short of a quantum or past one | sections 3.2, 3.3, 4, 5, 6, 8 |
 | [`lengths`](lengths.json) | 70 | Every length to three quanta and one more | sections 4, 5, 6, 8 |
 | [`module-tables`](module-tables.json) | 48 | Refusals and reads first stated as one port's test tables, of which no port is the reference | as each case's format |
 | [`octets`](octets.json) | 724 | Every octet value, every length to 20, long runs, base16 in each case | sections 4, 5, 6, 8; the text Python writes |
@@ -417,13 +418,14 @@ answers. Each row names the cases that rest on it.
 | [`padding`](padding.json) | 141 | `=` in every place of a final quantum and the one before it, alone and in runs | sections 3.2, 4, 6 |
 | [`rfc-vectors`](rfc-vectors.json) | 28 | RFC 4648 section 10's test vectors | section 10 |
 | [`sampled`](sampled.json) | 600 | Texts drawn at random from each alphabet, `=` and a few others, to 64 characters | as each case's format |
-| Total | 3,107 | | |
+| Total | 3,256 | | |
 
 Every verdict and every value in the suite is computed twice: by `../tools/write_cases.py`'s own
 scan, written from this README, and by Python's codecs (`binascii.a2b_base64` in strict mode,
 `base64.b32decode`, `base64.b16decode`), which share nothing with it, and the text written by
-Python's encoders. A case is written only where the two agree. The reason and the index are the
-scan's, by the rules above; the RFC names neither.
+Python's encoders. The strict mode of Python 3.11 takes padding past a whole quantum, so the writer
+refuses that before it asks. A case is written only where the two agree. The reason and the index
+are the scan's, by the rules above; the RFC names neither.
 
 ## The tools
 
