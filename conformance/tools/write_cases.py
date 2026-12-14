@@ -455,6 +455,12 @@ def no_utf8(w: Writer) -> None:
             add("sized", text, {"min_length": held + 1})
             if held:
                 add("sized", text, {"max_length": held - 1})
+        if fmt in ("base64", "base64url"):
+            # Of the 32 characters that a port may hand to its host's decoder.
+            text = stem * 8 + b"\xbf"
+            held = count(fmt, list(text), len(text))
+            for opts in [{"max_length": 5}, {"min_length": held + 1}, {"length": held + 1}]:
+                add("sized-long", text, opts)
 
 
 def rfc_vectors(w: Writer) -> None:
@@ -498,6 +504,20 @@ def alphabets(w: Writer) -> None:
                 w.read(cases, "alphabets", f"{fmt}.last", fmt, stem + c)
 
 
+def lead_pairs() -> list[str]:
+    """The first and the last character that each octet from C2 to F4 begins in UTF-8, by the Unicode
+    Standard's Table 3-7: 102 characters, of 256 octets."""
+    pairs = []
+    for lead in range(0xC2, 0xF5):
+        least = {0xE0: 0xA0, 0xF0: 0x90}.get(lead, 0x80)
+        greatest = {0xED: 0x9F, 0xF4: 0x8F}.get(lead, 0xBF)
+        after = (lead >= 0xE0) + (lead >= 0xF0)
+        first = bytes([lead, least]) + b"\x80" * after
+        last = bytes([lead, greatest]) + b"\xbf" * after
+        pairs.append((first + last).decode())
+    return pairs
+
+
 def beyond_ascii(w: Writer) -> None:
     cases = w.family(
         "beyond-ascii",
@@ -523,6 +543,13 @@ def beyond_ascii(w: Writer) -> None:
     for text in ["\U0001f600AAAAA==", "\U0001f600\U0010ffffAAAA==", "\u00e9AAAAA==", "\U0001f600AA=====",
                  "\U0001f600=======", "AAAAAAAA\U0001f600AAAAA==", "\ud800AAAAA==", "\udc00\udc00AA===="]:  # fmt: skip
         w.read(cases, "beyond-ascii", "base32.padding", "base32", text)
+    # A character of each octet that begins one, as many as make a whole number of quanta: a count
+    # that is wrong of one of them is of no right length.
+    firsts, lasts = ("".join(pair[at] for pair in lead_pairs()) for at in (0, 1))
+    for fmt in FORMATS:
+        for text in (firsts, lasts):
+            fill = "A" * (-len(text) % QUANTUM[fmt])
+            w.read(cases, "beyond-ascii", f"{fmt}.lead", fmt, text + fill)
 
 
 def lengths(w: Writer) -> None:
@@ -773,6 +800,22 @@ def length_limit(w: Writer) -> None:
                 raise SystemExit(f"{opts}: options that make a parser")
             case = {"id": w.next_id(family, f"{fmt}.refused"), "format": fmt, "options": opts}
             cases.append({**case, "refused": {"options": True}})
+        # The size of each octet that begins a character, with those that follow it: one octet more,
+        # or one less, in one text or the other, is another number.
+        every = "".join(lead_pairs())
+        for text in ("A" + every, "A" * 2 + every, "A" * 3 + every, "A" * 4 + every):
+            add("lead", text, {"length": counted(fmt, text)})
+        if fmt not in ("base64", "base64url"):
+            continue
+        # Texts that a port may hand to its host's decoder, being of whole quanta and 24 characters
+        # or more. The options are judged before it sees one, so no refusal for them is the decoder's.
+        foreign = {"base64": "-", "base64url": "+"}[fmt]
+        for text in ["TWFu" * 6, "TWFu" * 8, "TWFu" * 7 + "TQ==", "TWFu" * 7 + "TWF!", "TWFu" * 7 + "TWF" + foreign,
+                     "TQ==" + "TWFu" * 7, "TWFu" * 7 + "TWF\u00e9"]:  # fmt: skip
+            held = counted(fmt, text)
+            for opts in [{"max_length": 5}, {"max_length": held - 1}, {"min_length": held + 1},
+                         {"length": held - 1}, {"length": held + 1}, {"length": held}]:  # fmt: skip
+                add("long", text, opts)
 
 
 if __name__ == "__main__":
