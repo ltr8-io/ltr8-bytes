@@ -407,7 +407,7 @@ README's.
 
 | Capability | Cases | A port lacks it where |
 |---|---:|---|
-| `octets` | 549 | its reads take a string, and none takes octets |
+| `octets` | 555 | its reads take a string, and none takes octets |
 | `lone_surrogates` | 64 | its string cannot hold a lone surrogate, or is octets |
 
 ## The choices
@@ -424,20 +424,20 @@ answers. Each row names the cases that rest on it.
 | Family | Cases | What it aims at | Answers from |
 |---|---:|---|---|
 | [`alphabets`](alphabets.json) | 554 | Each ASCII character in a quantum of each format, of the alphabet or not | RFC 4648 sections 3.3, 4, 5, 6, 8 |
-| [`beyond-ascii`](beyond-ascii.json) | 312 | Characters beyond ASCII in each place of a quantum, added to one, about 24 characters in base64, and before the index of a base32 text's padding | section 3.3; the length in code points |
-| [`choice-length-limit`](choice-length-limit.json) | 311 | Numbers of octets at a limit and either side, in texts beyond ASCII, malformed and padded; the default and the upper bound, by the options that make a parser and those that make none | this README, The options |
+| [`beyond-ascii`](beyond-ascii.json) | 320 | Characters beyond ASCII in each place of a quantum, added to one, about 24 characters in base64, before the index of a base32 text's padding, and one of each leading octet of UTF-8 | section 3.3; the length in code points |
+| [`choice-length-limit`](choice-length-limit.json) | 411 | Numbers of octets at a limit and either side, in texts beyond ASCII, with characters of each leading octet of UTF-8, malformed and padded, and in base64 and base64url texts of 24 characters or more, which a port may hand to its host's decoder; the default and the upper bound, by the options that make a parser and those that make none | this README, The options |
 | [`choice-trailing-bits`](choice-trailing-bits.json) | 62 | Final characters with bits beyond the last octet set, accepted | the library's choice, under section 3.5 |
 | [`first-fault`](first-fault.json) | 35 | Texts with two faults, refused for the one judged first | this README's order |
 | [`host-decoders`](host-decoders.json) | 149 | Texts that a language's own decoder takes: line feeds, carriage returns, spaces and tabs, alone and in runs that leave the length whole, lines as MIME writes them, and padding short of a quantum or past one | sections 3.2, 3.3, 4, 5, 6, 8 |
 | [`lengths`](lengths.json) | 70 | Every length to three quanta and one more | sections 4, 5, 6, 8 |
 | [`module-tables`](module-tables.json) | 48 | Refusals and reads first stated as one port's test tables, of which no port is the reference | as each case's format |
-| [`no-utf8`](no-utf8.json) | 549 | Octets that are no UTF-8: an octet that continues nothing, alone and in each place, a character cut short, overlong forms, encoded surrogates and octets that UTF-8 never has, a whole character among them, faults at once, and sizes that an option refuses | section 3.3; this README, The formats and The options |
+| [`no-utf8`](no-utf8.json) | 555 | Octets that are no UTF-8: an octet that continues nothing, alone and in each place, a character cut short, overlong forms, encoded surrogates and octets that UTF-8 never has, a whole character among them, faults at once, and sizes that an option refuses | section 3.3; this README, The formats and The options |
 | [`octets`](octets.json) | 724 | Every octet value, every length to 20, long runs, base16 in each case | sections 4, 5, 6, 8; the text Python writes |
 | [`options`](options.json) | 226 | `length`, `min_length`, `max_length` at their bounds, together, before the form of the text, and refused | this README |
 | [`padding`](padding.json) | 145 | `=` in every place of a final quantum and the one before it, alone and in runs, one of more than 4,096 among them | sections 3.2, 4, 6 |
 | [`rfc-vectors`](rfc-vectors.json) | 28 | RFC 4648 section 10's test vectors | section 10 |
 | [`sampled`](sampled.json) | 600 | Texts drawn at random from each alphabet, `=` and a few others, to 64 characters | as each case's format |
-| Total | 3,813 | | |
+| Total | 3,927 | | |
 
 Every verdict and every value in the suite is computed twice: by `../tools/write_cases.py`'s own
 scan, written from this README, and by Python's codecs (`binascii.a2b_base64` in strict mode,
