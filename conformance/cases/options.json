@@ -200,6 +200,7 @@
 {"id": "options.base64.refused.5", "format": "base64", "options": {"length": 2, "min_length": 3}, "refused": {"options": true}},
 {"id": "options.base64.refused.6", "format": "base64", "options": {"length": 4, "max_length": 3}, "refused": {"options": true}},
 {"id": "options.base64.refused.7", "format": "base64", "options": {"length": 3, "max_length": 2, "min_length": 2}, "refused": {"options": true}},
+{"id": "options.base64.refused.8", "format": "base64", "options": {"length": 0, "min_length": 1}, "refused": {"options": true}},
 {"id": "options.base64url.refused.1", "format": "base64url", "options": {"length": -1}, "refused": {"options": true}},
 {"id": "options.base64url.refused.2", "format": "base64url", "options": {"min_length": -1}, "refused": {"options": true}},
 {"id": "options.base64url.refused.3", "format": "base64url", "options": {"max_length": -1}, "refused": {"options": true}},
@@ -207,6 +208,7 @@
 {"id": "options.base64url.refused.5", "format": "base64url", "options": {"length": 2, "min_length": 3}, "refused": {"options": true}},
 {"id": "options.base64url.refused.6", "format": "base64url", "options": {"length": 4, "max_length": 3}, "refused": {"options": true}},
 {"id": "options.base64url.refused.7", "format": "base64url", "options": {"length": 3, "max_length": 2, "min_length": 2}, "refused": {"options": true}},
+{"id": "options.base64url.refused.8", "format": "base64url", "options": {"length": 0, "min_length": 1}, "refused": {"options": true}},
 {"id": "options.base32.refused.1", "format": "base32", "options": {"length": -1}, "refused": {"options": true}},
 {"id": "options.base32.refused.2", "format": "base32", "options": {"min_length": -1}, "refused": {"options": true}},
 {"id": "options.base32.refused.3", "format": "base32", "options": {"max_length": -1}, "refused": {"options": true}},
@@ -214,11 +216,13 @@
 {"id": "options.base32.refused.5", "format": "base32", "options": {"length": 2, "min_length": 3}, "refused": {"options": true}},
 {"id": "options.base32.refused.6", "format": "base32", "options": {"length": 4, "max_length": 3}, "refused": {"options": true}},
 {"id": "options.base32.refused.7", "format": "base32", "options": {"length": 3, "max_length": 2, "min_length": 2}, "refused": {"options": true}},
+{"id": "options.base32.refused.8", "format": "base32", "options": {"length": 0, "min_length": 1}, "refused": {"options": true}},
 {"id": "options.base16.refused.1", "format": "base16", "options": {"length": -1}, "refused": {"options": true}},
 {"id": "options.base16.refused.2", "format": "base16", "options": {"min_length": -1}, "refused": {"options": true}},
 {"id": "options.base16.refused.3", "format": "base16", "options": {"max_length": -1}, "refused": {"options": true}},
 {"id": "options.base16.refused.4", "format": "base16", "options": {"max_length": 2, "min_length": 3}, "refused": {"options": true}},
 {"id": "options.base16.refused.5", "format": "base16", "options": {"length": 2, "min_length": 3}, "refused": {"options": true}},
 {"id": "options.base16.refused.6", "format": "base16", "options": {"length": 4, "max_length": 3}, "refused": {"options": true}},
-{"id": "options.base16.refused.7", "format": "base16", "options": {"length": 3, "max_length": 2, "min_length": 2}, "refused": {"options": true}}
+{"id": "options.base16.refused.7", "format": "base16", "options": {"length": 3, "max_length": 2, "min_length": 2}, "refused": {"options": true}},
+{"id": "options.base16.refused.8", "format": "base16", "options": {"length": 0, "min_length": 1}, "refused": {"options": true}}
 ]}

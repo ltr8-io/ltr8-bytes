@@ -4,7 +4,7 @@ A difference between two ports is a defect in one of them unless it is listed he
 what differs, why, and whether it changes an answer: one that does has a rule in the conformance
 suite, named in the entry, so that the suite expects it and nothing else.
 
-One is listed, which changes an answer.
+Two are listed, and one changes an answer.
 
 ## Ones that change an answer
 
@@ -21,7 +21,11 @@ One is listed, which changes an answer.
 
 ## Ones that change no answer
 
-None.
+- **A high surrogate followed by a low one may be two characters in Python.** A `str` there holds
+  code points, so it can hold the two one after the other, beside the one character that they are in
+  UTF-16. They are then two characters of three octets each, for the length and for a size. A Java
+  `String` and a JavaScript string hold a pair alone, of one character and four octets. No case
+  asks it, since the case format has no such text.
 
 ## Capability declarations
 
