@@ -162,4 +162,5 @@ handed its texts to it and looked no further fails those cases.
 - `Encoding::ALL` is a slice and no array. An array's length is in its type, so a fifth encoding
   would break the callers who name that type.
 - The names are imported from `ltr8_bytes`, of the crate `ltr8-bytes`, which needs `alloc` and not
-  the standard library, and has no dependency.
+  the standard library, and whose one dependency is ltr8-unicode-units, which counts the code
+  points of a text and declares `alloc` itself.
