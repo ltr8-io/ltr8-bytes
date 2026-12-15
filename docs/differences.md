@@ -14,10 +14,10 @@ One of them changes an answer: the Java's `DECODER`.
   refuses a text that decoder refuses with the reason `DECODER`, which names no position, in place
   of the reason and the index a case states. In an array of octets it is a text of 64 octets or more
   as well, whose octets are a whole number of quanta as its characters are. Of the cases of octets,
-  those are `no-utf8.base64.long.5` and `.7`, and the same two of base64url. The verdict is the
-  case's, and every entry point that scans the text itself, a `CharBuffer`'s among them, gives the
-  case's reason and index. The rule is the suite's allowance for a host's decoder, in
-  [`conformance/cases/README.md`](../conformance/cases/README.md), The reasons.
+  those are `no-utf8.base64.long.5`, `.6`, `.7` and `.9`, and the same four of base64url. The
+  verdict is the case's, and every entry point that scans the text itself, a `CharBuffer`'s among
+  them, gives the case's reason and index. The rule is the suite's allowance for a host's decoder,
+  in [`conformance/cases/README.md`](../conformance/cases/README.md), The reasons.
 
 ## Ones that change no answer
 

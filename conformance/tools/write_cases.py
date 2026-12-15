@@ -11,9 +11,9 @@ since one of them is wrong.
 
 The length of a text, a whole number of quanta, is counted in code points (the contract's rule). A
 text given as octets that are no UTF-8 is scanned octet by octet, and its length is counted as the
-README says, in the octets that continue no character. The number of octets its options judge is
-``count``'s, which is held to the codecs' octets wherever a
-text is accepted.
+README says, each maximal subpart of an ill-formed sequence one, as Python's ``"replace"`` decodes
+it. The number of octets its options judge is ``count``'s, which is held to the codecs' octets
+wherever a text is accepted.
 
 ``--check`` writes nothing, and exits 1 if a file differs from what this script would write.
 """
@@ -64,7 +64,7 @@ def scan(fmt: str, units: list[int], characters: int):
     """The answer the README's rules give a text of ``units``: ``("accepted", octets)`` or
     ``("refused", reason, index)``, the index None where the reason names none. ``units`` are the
     text's code points, or its octets where those are no UTF-8, and ``characters`` is its length,
-    fewer than its octets where one continues a character."""
+    each well-formed character and each maximal subpart of an ill-formed sequence one."""
     if characters % QUANTUM[fmt]:
         return ("refused", "LENGTH", None)
     if fmt in ("base64", "base64url"):
@@ -209,7 +209,7 @@ class Writer:
         """Adds the case of ``text``, or of octets that are no UTF-8 of one, given as ``bytes``."""
         if isinstance(text, bytes):
             units, whole = list(text), text
-            characters = sum(o & 0xC0 != 0x80 for o in text)
+            characters = len(text.decode("utf-8", "replace"))
             size = len(text)
         else:
             units = lc.code_points(text)

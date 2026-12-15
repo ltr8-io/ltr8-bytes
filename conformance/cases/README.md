@@ -312,9 +312,10 @@ Each format reads a text to octets and writes octets as text. Every accepted cas
   before any character. It counts code points through every read, one of the text's UTF-8 octets
   included, so `éAAA` is refused for its first character and not for its length.
 - **A port whose string is octets**, as Go's is, or whose read takes either, as a read in Rust may,
-  has one read for a text and its octets, and counts the characters in both: an octet from 80 to BF
-  continues one and counts nothing, and any other octet counts one. Only a refused text needs the
-  count, since an accepted one is ASCII, where an octet is a character.
+  has one read for a text and its octets, and counts the characters in both as UTF-8 decodes them,
+  each maximal subpart of an ill-formed sequence (Unicode section 3.9) one, as the one U+FFFD a
+  decoder substitutes for it. Only a refused text needs the count, since an accepted one is ASCII,
+  where an octet is a character.
 - **Octets that are no UTF-8** are judged by the same rules and in the same order, and the
   `no-utf8` family holds them. The count of characters is for the length alone. Every other rule
   takes the octets one at a time, each in its own place. An octet beyond ASCII is outside every
@@ -322,9 +323,10 @@ Each format reads a text to octets and writes octets as text. Every accepted cas
   `=` of a padding is the octet next after the first, and the run that ends a base32 text is of
   octets that are `=`. An index is that of the octet refused, so an octet from 80 to BF that
   continues nothing is refused at its own place. A whole character beyond ASCII among them is
-  refused at its first octet. So `4d` and then the octet BF are a base16 text of two characters, a
-  right length, refused for `CHARACTER` at 2; and BF alone is of no characters, is not the empty
-  text, and is refused for `CHARACTER` at 0.
+  refused at its first octet. So `4` and then the octet BF are a base16 text of two characters, a
+  right length, refused for `CHARACTER` at 1; `4` and then E2 82, a character cut short, are two as
+  well, refused at 1; `4d` and then ED A0 80, an encoded surrogate, are five, three subparts, and
+  refused for `LENGTH`; and BF alone is one character, and refused for `LENGTH`.
 - **Base64 and base64url** are judged from the left: a `=` that begins a quantum, follows its first
   character, or follows its second without a second `=`, is misplaced, and so is any character
   after the padding. Each refuses the other's two characters.
