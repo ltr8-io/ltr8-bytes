@@ -29,7 +29,7 @@ question and its name in each language.
 | Java       | [ltr8-bytes-java](https://github.com/ltr8-io/ltr8-bytes-java)             | `io.ltr8:ltr8-bytes`               | nothing  | Java 21                       |
 | TypeScript | [ltr8-bytes-typescript](https://github.com/ltr8-io/ltr8-bytes-typescript) | `@ltr8/bytes`                      | nothing  | Node 24, or a current browser |
 | Python     | [ltr8-bytes-python](https://github.com/ltr8-io/ltr8-bytes-python)         | `ltr8-bytes`                       | nothing  | Python 3.11                   |
-| Go         | [ltr8-bytes-go](https://github.com/ltr8-io/ltr8-bytes-go)                 | `github.com/ltr8-io/ltr8-bytes-go` | nothing  | Go 1.26                       |
+| Go         | [ltr8-bytes-go](https://github.com/ltr8-io/ltr8-bytes-go)                 | `ltr8.io/bytes` | nothing  | Go 1.26                       |
 | Rust       | [ltr8-bytes-rust](https://github.com/ltr8-io/ltr8-bytes-rust)             | `ltr8-bytes`                       | nothing  | Rust 1.85                     |
 
 This table is the record of what is released, and is changed with each release. Each port's

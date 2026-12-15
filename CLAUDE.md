@@ -29,7 +29,7 @@ history and release steps. Its issues are here.
 | Java       | `../ltr8-bytes-java`       | `ltr8-io/ltr8-bytes-java`       | `io.ltr8:ltr8-bytes`, Maven Central             |
 | TypeScript | `../ltr8-bytes-typescript` | `ltr8-io/ltr8-bytes-typescript` | `@ltr8/bytes`, npm                              |
 | Python     | `../ltr8-bytes-python`     | `ltr8-io/ltr8-bytes-python`     | `ltr8-bytes`, PyPI                              |
-| Go         | `../ltr8-bytes-go`         | `ltr8-io/ltr8-bytes-go`         | `github.com/ltr8-io/ltr8-bytes-go`, a Go module |
+| Go         | `../ltr8-bytes-go`         | `ltr8-io/ltr8-bytes-go`         | `ltr8.io/bytes`, a Go module |
 | Rust       | `../ltr8-bytes-rust`       | `ltr8-io/ltr8-bytes-rust`       | `ltr8-bytes`, crates.io                         |
 
 A new port's directory is `../ltr8-bytes-<language>` and its repository
