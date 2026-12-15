@@ -65,7 +65,7 @@ the extended hex alphabet of section 7, `base32hex`, is not read.
 | Octets of a number the options refuse    | `BytesConstraintException`, an `IllegalArgumentException` | `BytesConstraintError`, a `RangeError`        | `BytesConstraintError` | `*ConstraintError` | `BytesError::Constraint` |
 | Which option, and the number of octets counted from the text's size | `exception.constraint()`, `exception.count()`             | `error.constraint`, `error.count`             | `error.constraint`, whose type is `Constraint`, and `error.count` | `Constraint` and `Count` | `constraint`, a `Constraint`, and `count` |
 | The three options                        | `MIN_LENGTH`, `MAX_LENGTH`, `LENGTH`                      | the same three, as strings                    | the same three, as strings | `ConstraintMinLength`, `ConstraintMaxLength`, `ConstraintLength`, whose text is the field's name: `MinLength` | `MinLength`, `MaxLength`, `Length` |
-| A refusal answered without raising       | `BytesRefusal`: `syntax`, `decoder`, `constraint`; `throwing()` raises as `parse` does | `BytesRefusal`: a `BytesSyntaxRefusal` or a `BytesConstraintRefusal` | | | |
+| A refusal answered without raising       | `BytesRefusal`: `syntax` and `constraint`, both required, and `decoder`; `BytesRefusal.of(syntax, constraint)` takes one function for each; `throwing()` raises as `parse` does | `BytesRefusal`: a `BytesSyntaxRefusal` or a `BytesConstraintRefusal` | | | |
 
 The reason and the index are the same in every port, but for `DECODER`, the Java's difference
 [`differences.md`](differences.md) lists. The message is each port's own, and holds nothing of the
