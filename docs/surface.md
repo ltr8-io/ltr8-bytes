@@ -68,8 +68,8 @@ the extended hex alphabet of section 7, `base32hex`, is not read.
 | A refusal answered without raising       | `BytesRefusal`: `syntax`, `decoder`, `constraint`; `throwing()` raises as `parse` does | `BytesRefusal`: a `BytesSyntaxRefusal` or a `BytesConstraintRefusal` | | | |
 
 The reason and the index are the same in every port, but for `DECODER`, the Java's difference
-[`differences.md`](differences.md) lists. The message, the text quoted and the cause are each
-port's own.
+[`differences.md`](differences.md) lists. The message is each port's own, and holds nothing of the
+text, as no field or cause of a refusal does (the contract's Judging a case).
 
 Either refusal is a `BytesError`, a `ValueError`, in the Python. In the Go each is a type of its
 own, a pointer that `errors.As` finds. In the Rust the two are the members of one enum,
