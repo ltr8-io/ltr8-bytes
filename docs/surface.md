@@ -121,9 +121,8 @@ handed its texts to it and looked no further fails those cases.
   is tested with `is None`.
 - `is_valid_bytes` and `parser.is_valid` read the text and drop the octets, so each costs what a
   read does.
-- The size of a text is the octets of its UTF-8. `len(text)` is that number where `text.isascii()`,
-  which reads no character of the text. Any other text is encoded to be counted, a block at a time,
-  and `"surrogatepass"` counts a lone surrogate as three.
+- The size of a text is its code points, `len(text)`, a lone surrogate one; that of octets is the
+  characters UTF-8 decodes them to, each maximal subpart of an ill-formed sequence one.
 - An option is unset where it is `None`, and a 0 is set. A `bool` is no number here: it is a
   `TypeError`, as a wrong type of text or of encoding is, also from a read that answers `None` or a
   boolean. An encoding that is a `str` and none of the four is a `ValueError`.

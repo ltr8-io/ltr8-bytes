@@ -163,9 +163,9 @@ unless this README says otherwise for the format. Most texts are ASCII, where ev
 length an option states of the value counts the value's own unit, which this README names for the
 option.
 
-A length an option states of the text is the number of octets of its UTF-8, in every port. A lone
-surrogate, which has no UTF-8, counts three, and a surrogate pair four. Where the input is `octets`,
-the length is their number.
+A length an option states of the text counts its code points too, in every port: a lone surrogate
+counts one, and a surrogate pair one. Where the input is `octets`, it counts the characters UTF-8
+decodes them to, each maximal subpart of an ill-formed sequence one.
 
 ## Judging a case
 
@@ -374,12 +374,14 @@ refuse is refused for that, whatever else is wrong with it.
 library's own and no standard's: RFC 4648 bounds no text. A read of a range holds the range's text
 alone. Writing is not limited.
 
-**The number is counted from the size of the text**: the octets of its UTF-8, a lone surrogate
-three, less the `=` that end it, up to two in base64 and base64url, six in base32 and none in
-base16; that many characters of 6, 6, 5 and 4 bits hold the whole octets counted. For a text of the
-format it is the number of octets read. For any other it decides alone whether the options or the
-form refuse the text: `TW$=` counts two, and is refused for its `$` where `length` is 2 and for its
-length where `length` is 3. Every read counts the same, one of octets included.
+**The number is counted from the size of the text**: its code points, or the characters of octets as
+The formats counts them, less the `=` that end it, up to two in base64 and base64url, six in base32
+and none in base16; that many characters of 6, 6, 5 and 4 bits hold the whole octets counted. The
+options are the library's own, so they count code points, as every limit of an ltr8 library does
+that no standard states in octets. For a text of the format it is the number of octets read. For any
+other it decides alone whether the options or the form refuse the text: `TW$=` counts two, and is
+refused for its `$` where `length` is 2 and for its length where `length` is 3. Every read counts
+the same, one of octets included.
 
 Where the number breaks more than one option, the constraint named is the first of `min_length`,
 `max_length`, `length`. A parser is not built, and the case is `{"options": true}`, where an option
@@ -431,7 +433,7 @@ answers. Each row names the cases that rest on it.
 |---|---:|---|---|
 | [`alphabets`](alphabets.json) | 554 | Each ASCII character in a quantum of each format, of the alphabet or not | RFC 4648 sections 3.3, 4, 5, 6, 8 |
 | [`beyond-ascii`](beyond-ascii.json) | 320 | Characters beyond ASCII in each place of a quantum, added to one, about 24 characters in base64, before the index of a base32 text's padding, and one of each leading octet of UTF-8 | section 3.3; the length in code points |
-| [`choice-length-limit`](choice-length-limit.json) | 411 | Numbers of octets at a limit and either side, in texts beyond ASCII, with characters of each leading octet of UTF-8, malformed and padded, and in base64 and base64url texts of 24 characters or more, which a port may hand to its host's decoder; the default and the upper bound, by the options that make a parser and those that make none | this README, The options |
+| [`choice-length-limit`](choice-length-limit.json) | 411 | Numbers of octets at a limit and either side, counted in code points, in texts beyond ASCII sized in UTF-8 so that a count of octets is told apart, with characters of each leading octet of UTF-8, malformed and padded, and in base64 and base64url texts of 24 characters or more, which a port may hand to its host's decoder; the default and the upper bound, by the options that make a parser and those that make none | this README, The options |
 | [`choice-trailing-bits`](choice-trailing-bits.json) | 62 | Final characters with bits beyond the last octet set, accepted | the library's choice, under section 3.5 |
 | [`first-fault`](first-fault.json) | 35 | Texts with two faults, refused for the one judged first | this README's order |
 | [`host-decoders`](host-decoders.json) | 149 | Texts that a language's own decoder takes: line feeds, carriage returns, spaces and tabs, alone and in runs that leave the length whole, lines as MIME writes them, and padding short of a quantum or past one | sections 3.2, 3.3, 4, 5, 6, 8 |
