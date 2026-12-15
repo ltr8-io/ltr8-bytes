@@ -317,8 +317,8 @@ Each format reads a text to octets and writes octets as text. Every accepted cas
   section 3.3 requires. Base32 is upper case only; base16 is read in either case, mixed included
   (section 8 calls it case-insensitive).
 - **The length** of a text, in code points, is a whole number of the format's quanta, and is judged
-  before any character. It counts code points through every read, one of the text's UTF-8 octets
-  included, so `éAAA` is refused for its first character and not for its length.
+  before the text is parsed. It counts code points through every read, one of the text's UTF-8
+  octets included, so `éAAA` is refused for its first character and not for its length.
 - **A port whose string is octets**, as Go's is, or whose read takes either, as a read in Rust may,
   has one read for a text and its octets, and counts the characters in both as UTF-8 decodes them,
   each maximal subpart of an ill-formed sequence (Unicode section 3.9) one, as the one U+FFFD a
@@ -375,7 +375,7 @@ text quotes it itself.
 ## The options
 
 A parser of any format takes these options, each an integer of octets, and judges the number of
-octets the text holds. They are judged before any character of the text is read, so a text they
+octets the text holds. They are judged before the text is parsed, so a text they
 refuse is refused for that, whatever else is wrong with it.
 
 | Option | Admits | Where a case does not set it | Constraint |
