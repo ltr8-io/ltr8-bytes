@@ -759,15 +759,14 @@ def length_limit(w: Writer) -> None:
         def add(group: str, text: str, options: dict, fmt: str = fmt) -> None:
             w.read(cases, family, f"{fmt}.{group}", fmt, text, options)
 
-        # Texts of the fewest octets of UTF-8 that would count as 5, 6 and 7 if octets were counted,
-        # and the most: counted in code points, as they are, a port that counts octets is told apart.
+        # The fewest code points that count as 5, 6 and 7, and the most, two of them wide: a port
+        # that counts octets, or UTF-16 units, counts another number.
         for held in (5, 6, 7):
             fewest = -(-held * 8 // BITS[fmt])
             most = ((held + 1) * 8 - 1) // BITS[fmt]
             for size in sorted({fewest, most}):
                 for character in wide:
-                    bytes_of = len(character.encode("utf-8", "surrogatepass"))
-                    text = "A" * (size - 2 * bytes_of) + character * 2
+                    text = "A" * (size - 2) + character * 2
                     add("beyond-ascii", text, {"min_length": 6, "max_length": 6})
                     if size == fewest:
                         add("beyond-ascii", text, {"length": 6})
