@@ -220,11 +220,13 @@ case:
   the case only where the value is written.
 
 What a read's refusal carries, by this contract, is its reason and its index, or its constraint, and
-the value of a format whose refusals carry one. Its message, the text it quotes, any other value it
-refused and its cause are each port's own, and no case states them. Raising anything else, a refusal
-of another type or reason, or any abnormal end, fails the case. A case passes when all of this
-holds. Where this README allows a port another answer, a rule that names the port's entry in the
-hub's `docs/differences.md` and allows that and nothing wider, a reader holds the port to the rule.
+the value of a format whose refusals carry one. Its message, any other value it refused and its
+cause are each port's own, and no case states them. In every port a refusal holds nothing of the
+text, and is safe to log: base64 is how keys and tokens travel, so no message quotes the text, and
+none keeps a decoder's error that names a character of it. Raising anything else, a refusal of
+another type or reason, or any abnormal end, fails the case. A case passes when all of this holds.
+Where this README allows a port another answer, a rule that names the port's entry in the hub's
+`docs/differences.md` and allows that and nothing wider, a reader holds the port to the rule.
 
 ## Capabilities
 
