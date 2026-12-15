@@ -145,7 +145,7 @@ handed its texts to it and looked no further fails those cases.
   `NewParser`, which refuses an encoding that is none, so a caller who ignores that error meets the
   panic.
 - Two parsers cannot be compared with `==`, which does not compile.
-- The package is `octets`, in the module `github.com/ltr8-io/ltr8-bytes-go`:
+- The package is `octets`, in the module `ltr8.io/bytes`:
   `octets.Base64.Parse(text)`. Its caller often imports the standard library's `bytes` too, and of
   two packages named `bytes` one has to be renamed at each import.
 
