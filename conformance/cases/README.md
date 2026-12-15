@@ -163,9 +163,11 @@ unless this README says otherwise for the format. Most texts are ASCII, where ev
 length an option states of the value counts the value's own unit, which this README names for the
 option.
 
-A length an option states of the text counts its code points too, in every port: a lone surrogate
-counts one, and a surrogate pair one. Where the input is `octets`, it counts the characters UTF-8
-decodes them to, each maximal subpart of an ill-formed sequence one.
+A length an option states of the text counts its code points too, in every port. A lone surrogate
+counts one, and so does a surrogate pair. Where the input is `octets`, each well-formed character of
+their UTF-8 counts one, and so does each maximal subpart of an ill-formed sequence (the Unicode
+Standard, section 3.9), the one U+FFFD a decoder puts in its place: `E2 82` is one, and `ED A0 80`,
+the octets of an encoded surrogate, three.
 
 ## Judging a case
 
@@ -220,13 +222,12 @@ case:
   the case only where the value is written.
 
 What a read's refusal carries, by this contract, is its reason and its index, or its constraint, and
-the value of a format whose refusals carry one. Its message, any other value it refused and its
-cause are each port's own, and no case states them. In every port a refusal holds nothing of the
-text, and is safe to log: base64 is how keys and tokens travel, so no message quotes the text, and
-none keeps a decoder's error that names a character of it. Raising anything else, a refusal of
-another type or reason, or any abnormal end, fails the case. A case passes when all of this holds.
-Where this README allows a port another answer, a rule that names the port's entry in the hub's
-`docs/differences.md` and allows that and nothing wider, a reader holds the port to the rule.
+the value of a format whose refusals carry one. Its message, the text it quotes, any other value it
+refused and its cause are each port's own, and no case states them, but for a rule of them that
+this README states outside this contract, which every port keeps. Raising anything else, a refusal
+of another type or reason, or any abnormal end, fails the case. A case passes when all of this
+holds. Where this README allows a port another answer, a rule that names the port's entry in the
+hub's `docs/differences.md` and allows that and nothing wider, a reader holds the port to the rule.
 
 ## Capabilities
 
@@ -359,6 +360,13 @@ texts. A reader accepts such a refusal as the case's verdict for those texts alo
 case's reason and index through an entry point the port scans itself. A port may have no such entry
 point for octets that are no UTF-8. It is then held to the verdict alone in the cases of octets that
 it may refuse so, and to the reason and the index in every other.
+
+## What a refusal holds
+
+A refusal holds nothing of the text, in every port, and is safe to log: base64 is how keys and
+tokens travel. Its message states the reason, the index and a length or count, and quotes no
+character of the text, and the refusal keeps no decoder's error, as its cause or otherwise, that
+names one. This is the rule the contract's Judging a case leaves to this README.
 
 ## The options
 
