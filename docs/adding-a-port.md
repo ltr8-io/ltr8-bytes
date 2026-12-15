@@ -25,9 +25,9 @@ is answered here for every port.
    message is the port's own. Beside that read a port may have one that answers nothing where it
    refuses, and one that answers a boolean. The empty text is no refusal: it is no octets.
 4. **What a text is**, and what an index counts: characters, code units or octets. The length that a
-   reason of `LENGTH` judges counts code points in every port, and an option's number is worked out
-   from the octets of the text's UTF-8. The three are the same for an accepted text, and a refused
-   one may part them.
+   reason of `LENGTH` judges counts code points in every port, and so does the size an option's
+   number is worked out from. The units of a text and its code points are the same for an accepted
+   text, and a refused one may part them.
 5. **The names**, in the language's idiom, as a column of [`surface.md`](surface.md). The
    questions are fixed; a method, a function, a builder or a record is the language's choice. A port
    need not have an entry point for every row, and an empty cell says that it has none. A column

@@ -163,9 +163,11 @@ unless this README says otherwise for the format. Most texts are ASCII, where ev
 length an option states of the value counts the value's own unit, which this README names for the
 option.
 
-A length an option states of the text is the number of octets of its UTF-8, in every port. A lone
-surrogate, which has no UTF-8, counts three, and a surrogate pair four. Where the input is `octets`,
-the length is their number.
+A length an option states of the text counts its code points too, in every port. A lone surrogate
+counts one, and so does a surrogate pair. Where the input is `octets`, each well-formed character of
+their UTF-8 counts one, and so does each maximal subpart of an ill-formed sequence (the Unicode
+Standard, section 3.9), the one U+FFFD a decoder puts in its place: `E2 82` is one, and `ED A0 80`,
+the octets of an encoded surrogate, three.
 
 ## Judging a case
 
@@ -221,7 +223,8 @@ case:
 
 What a read's refusal carries, by this contract, is its reason and its index, or its constraint, and
 the value of a format whose refusals carry one. Its message, the text it quotes, any other value it
-refused and its cause are each port's own, and no case states them. Raising anything else, a refusal
+refused and its cause are each port's own, and no case states them, but for a rule of them that
+this README states outside this contract, which every port keeps. Raising anything else, a refusal
 of another type or reason, or any abnormal end, fails the case. A case passes when all of this
 holds. Where this README allows a port another answer, a rule that names the port's entry in the
 hub's `docs/differences.md` and allows that and nothing wider, a reader holds the port to the rule.
@@ -312,9 +315,10 @@ Each format reads a text to octets and writes octets as text. Every accepted cas
   before any character. It counts code points through every read, one of the text's UTF-8 octets
   included, so `éAAA` is refused for its first character and not for its length.
 - **A port whose string is octets**, as Go's is, or whose read takes either, as a read in Rust may,
-  has one read for a text and its octets, and counts the characters in both: an octet from 80 to BF
-  continues one and counts nothing, and any other octet counts one. Only a refused text needs the
-  count, since an accepted one is ASCII, where an octet is a character.
+  has one read for a text and its octets, and counts the characters in both as UTF-8 decodes them,
+  each maximal subpart of an ill-formed sequence (Unicode section 3.9) one, as the one U+FFFD a
+  decoder substitutes for it. Only a refused text needs the count, since an accepted one is ASCII,
+  where an octet is a character.
 - **Octets that are no UTF-8** are judged by the same rules and in the same order, and the
   `no-utf8` family holds them. The count of characters is for the length alone. Every other rule
   takes the octets one at a time, each in its own place. An octet beyond ASCII is outside every
@@ -322,9 +326,10 @@ Each format reads a text to octets and writes octets as text. Every accepted cas
   `=` of a padding is the octet next after the first, and the run that ends a base32 text is of
   octets that are `=`. An index is that of the octet refused, so an octet from 80 to BF that
   continues nothing is refused at its own place. A whole character beyond ASCII among them is
-  refused at its first octet. So `4d` and then the octet BF are a base16 text of two characters, a
-  right length, refused for `CHARACTER` at 2; and BF alone is of no characters, is not the empty
-  text, and is refused for `CHARACTER` at 0.
+  refused at its first octet. So `4` and then the octet BF are a base16 text of two characters, a
+  right length, refused for `CHARACTER` at 1; `4` and then E2 82, a character cut short, are two as
+  well, refused at 1; `4d` and then ED A0 80, an encoded surrogate, are five, three subparts, and
+  refused for `LENGTH`; and BF alone is one character, and refused for `LENGTH`.
 - **Base64 and base64url** are judged from the left: a `=` that begins a quantum, follows its first
   character, or follows its second without a second `=`, is misplaced, and so is any character
   after the padding. Each refuses the other's two characters.
@@ -356,6 +361,13 @@ case's reason and index through an entry point the port scans itself. A port may
 point for octets that are no UTF-8. It is then held to the verdict alone in the cases of octets that
 it may refuse so, and to the reason and the index in every other.
 
+## What a refusal holds
+
+A refusal holds nothing of the text, in every port, and is safe to log: base64 is how keys and
+tokens travel. Its message states the reason, the index and a length or count, and quotes no
+character of the text, and the refusal keeps no decoder's error, as its cause or otherwise, that
+names one. This is the rule the contract's Judging a case leaves to this README.
+
 ## The options
 
 A parser of any format takes these options, each an integer of octets, and judges the number of
@@ -372,12 +384,14 @@ refuse is refused for that, whatever else is wrong with it.
 library's own and no standard's: RFC 4648 bounds no text. A read of a range holds the range's text
 alone. Writing is not limited.
 
-**The number is counted from the size of the text**: the octets of its UTF-8, a lone surrogate
-three, less the `=` that end it, up to two in base64 and base64url, six in base32 and none in
-base16; that many characters of 6, 6, 5 and 4 bits hold the whole octets counted. For a text of the
-format it is the number of octets read. For any other it decides alone whether the options or the
-form refuse the text: `TW$=` counts two, and is refused for its `$` where `length` is 2 and for its
-length where `length` is 3. Every read counts the same, one of octets included.
+**The number is counted from the size of the text**: its code points, or the characters of octets as
+The formats counts them, less the `=` that end it, up to two in base64 and base64url, six in base32
+and none in base16; that many characters of 6, 6, 5 and 4 bits hold the whole octets counted. The
+options are the library's own, so they count code points, as every limit of an ltr8 library does
+that no standard states in octets. For a text of the format it is the number of octets read. For any
+other it decides alone whether the options or the form refuse the text: `TW$=` counts two, and is
+refused for its `$` where `length` is 2 and for its length where `length` is 3. Every read counts
+the same, one of octets included.
 
 Where the number breaks more than one option, the constraint named is the first of `min_length`,
 `max_length`, `length`. A parser is not built, and the case is `{"options": true}`, where an option
@@ -429,7 +443,7 @@ answers. Each row names the cases that rest on it.
 |---|---:|---|---|
 | [`alphabets`](alphabets.json) | 554 | Each ASCII character in a quantum of each format, of the alphabet or not | RFC 4648 sections 3.3, 4, 5, 6, 8 |
 | [`beyond-ascii`](beyond-ascii.json) | 320 | Characters beyond ASCII in each place of a quantum, added to one, about 24 characters in base64, before the index of a base32 text's padding, and one of each leading octet of UTF-8 | section 3.3; the length in code points |
-| [`choice-length-limit`](choice-length-limit.json) | 411 | Numbers of octets at a limit and either side, in texts beyond ASCII, with characters of each leading octet of UTF-8, malformed and padded, and in base64 and base64url texts of 24 characters or more, which a port may hand to its host's decoder; the default and the upper bound, by the options that make a parser and those that make none | this README, The options |
+| [`choice-length-limit`](choice-length-limit.json) | 411 | Numbers of octets at a limit and either side, counted in code points, in texts beyond ASCII, with characters of each leading octet of UTF-8, malformed and padded, and in base64 and base64url texts of 24 characters or more, which a port may hand to its host's decoder; the default and the upper bound, by the options that make a parser and those that make none | this README, The options |
 | [`choice-trailing-bits`](choice-trailing-bits.json) | 62 | Final characters with bits beyond the last octet set, accepted | the library's choice, under section 3.5 |
 | [`first-fault`](first-fault.json) | 35 | Texts with two faults, refused for the one judged first | this README's order |
 | [`host-decoders`](host-decoders.json) | 149 | Texts that a language's own decoder takes: line feeds, carriage returns, spaces and tabs, alone and in runs that leave the length whole, lines as MIME writes them, and padding short of a quantum or past one | sections 3.2, 3.3, 4, 5, 6, 8 |

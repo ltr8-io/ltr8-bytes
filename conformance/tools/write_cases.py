@@ -11,9 +11,9 @@ since one of them is wrong.
 
 The length of a text, a whole number of quanta, is counted in code points (the contract's rule). A
 text given as octets that are no UTF-8 is scanned octet by octet, and its length is counted as the
-README says, in the octets that continue no character. The number of octets its options judge is
-``count``'s, which is held to the codecs' octets wherever a
-text is accepted.
+README says, each maximal subpart of an ill-formed sequence one, as Python's ``"replace"`` decodes
+it. The number of octets its options judge is ``count``'s, which is held to the codecs' octets
+wherever a text is accepted.
 
 ``--check`` writes nothing, and exits 1 if a file differs from what this script would write.
 """
@@ -64,7 +64,7 @@ def scan(fmt: str, units: list[int], characters: int):
     """The answer the README's rules give a text of ``units``: ``("accepted", octets)`` or
     ``("refused", reason, index)``, the index None where the reason names none. ``units`` are the
     text's code points, or its octets where those are no UTF-8, and ``characters`` is its length,
-    fewer than its octets where one continues a character."""
+    each well-formed character and each maximal subpart of an ill-formed sequence one."""
     if characters % QUANTUM[fmt]:
         return ("refused", "LENGTH", None)
     if fmt in ("base64", "base64url"):
@@ -209,12 +209,11 @@ class Writer:
         """Adds the case of ``text``, or of octets that are no UTF-8 of one, given as ``bytes``."""
         if isinstance(text, bytes):
             units, whole = list(text), text
-            characters = sum(o & 0xC0 != 0x80 for o in text)
-            size = len(text)
+            characters = len(text.decode("utf-8", "replace"))
         else:
             units = lc.code_points(text)
             whole = "".join(map(chr, units))
-            characters, size = len(units), utf8_size(units)
+            characters = len(units)
         if not builds(options or {}):
             raise SystemExit(f"{options}: a text read under options that make no parser")
         answer = scan(fmt, units, characters)
@@ -231,7 +230,7 @@ class Writer:
             case["octets"] = text.hex()
         else:
             case["input"] = lc.text(text)
-        held = count(fmt, units, size)
+        held = count(fmt, units, characters)
         if octets is not None and held != len(octets):
             raise SystemExit(f"{fmt} {text!r}: {held} octets counted, and {len(octets)} read")
         broken = constraint(options or {}, held)
@@ -249,14 +248,9 @@ class Writer:
         return case
 
 
-def utf8_size(units: list[int]) -> int:
-    """The octets of the UTF-8 of code points, a lone surrogate three."""
-    return sum(1 if c < 0x80 else 2 if c < 0x800 else 3 if c < 0x10000 else 4 for c in units)
-
-
 def count(fmt: str, units: list[int], size: int) -> int:
-    """The octets a text holds by its size alone, as the README says: the octets of its UTF-8, or
-    those it is given as, less the ``=`` that end it."""
+    """The octets a text holds by its size alone, as the README says: its characters, code points
+    or the maximal subparts of octets that are no UTF-8, less the ``=`` that end it."""
     pads = 0
     while pads < PADS[fmt] and pads < len(units) and units[-1 - pads] == ord("="):
         pads += 1
@@ -265,7 +259,7 @@ def count(fmt: str, units: list[int], size: int) -> int:
 
 def counted(fmt: str, text: str) -> int:
     units = lc.code_points(text)
-    return count(fmt, units, utf8_size(units))
+    return count(fmt, units, len(units))
 
 
 def greatest(options: dict) -> int:
@@ -443,13 +437,13 @@ def no_utf8(w: Writer) -> None:
             add("long", before + b"\xbf" * n)
             add("long", before + stem + b"\xbf")
         add("long", stem * (16 // n) + b"\xbf" * 48)
-        # The options judge the size, which is in octets, before the length, which is in characters.
+        # The options judge the size before the length, each in characters.
         sized = [stem + b"\xbf", stem + b"\xbf" * n, stem[:-1] + b"\xbf", b"\xbf", b"\xff" * n]
         if fmt != "base16":
             padded = {"base32": b"MY======"}.get(fmt, b"TQ==")
             sized += [padded + b"\xbf", b"\xbf" + padded]
         for text in sized:
-            held = count(fmt, list(text), len(text))
+            held = count(fmt, list(text), len(text.decode("utf-8", "replace")))
             add("sized", text, {"length": held})
             add("sized", text, {"length": held + 1})
             add("sized", text, {"min_length": held + 1})
@@ -458,7 +452,7 @@ def no_utf8(w: Writer) -> None:
         if fmt in ("base64", "base64url"):
             # Of the 32 characters that a port may hand to its host's decoder.
             text = stem * 8 + b"\xbf"
-            held = count(fmt, list(text), len(text))
+            held = count(fmt, list(text), len(text.decode("utf-8", "replace")))
             for opts in [{"max_length": 5}, {"min_length": held + 1}, {"length": held + 1}]:
                 add("sized-long", text, opts)
 
@@ -755,9 +749,9 @@ def length_limit(w: Writer) -> None:
     family = "choice-length-limit"
     cases = w.family(
         family,
-        "Numbers of octets at a limit and either side, counted by the text's size before it is read,"
-        " in ASCII and beyond it and where the text is malformed as well; and the options that"
-        " admit nothing, by which the default and the upper bound are told.",
+        "Numbers of octets at a limit and either side, counted by the text's size in code points"
+        " before it is read, in ASCII and beyond it and where the text is malformed as well; and the"
+        " options that admit nothing, by which the default and the upper bound are told.",
     )
     wide = ("\u00e9", "\u20ac", "\U0001f600", "\ud800", "\udc00")
     for fmt in FORMATS:
@@ -765,14 +759,14 @@ def length_limit(w: Writer) -> None:
         def add(group: str, text: str, options: dict, fmt: str = fmt) -> None:
             w.read(cases, family, f"{fmt}.{group}", fmt, text, options)
 
-        # The fewest octets of a text that count as 5, 6 and 7, and the most.
+        # The fewest code points that count as 5, 6 and 7, and the most, two of them wide: a port
+        # that counts octets, or UTF-16 units, counts another number.
         for held in (5, 6, 7):
             fewest = -(-held * 8 // BITS[fmt])
             most = ((held + 1) * 8 - 1) // BITS[fmt]
             for size in sorted({fewest, most}):
                 for character in wide:
-                    bytes_of = len(character.encode("utf-8", "surrogatepass"))
-                    text = "A" * (size - 2 * bytes_of) + character * 2
+                    text = "A" * (size - 2) + character * 2
                     add("beyond-ascii", text, {"min_length": 6, "max_length": 6})
                     if size == fewest:
                         add("beyond-ascii", text, {"length": 6})
@@ -800,8 +794,9 @@ def length_limit(w: Writer) -> None:
                 raise SystemExit(f"{opts}: options that make a parser")
             case = {"id": w.next_id(family, f"{fmt}.refused"), "format": fmt, "options": opts}
             cases.append({**case, "refused": {"options": True}})
-        # The size of each octet that begins a character, with those that follow it: one octet more,
-        # or one less, in one text or the other, is another number.
+        # A character of each octet that begins one in UTF-8, of two, three and four octets, each
+        # counted one: a port that counts octets, or one an octet that begins a character, counts
+        # another number.
         every = "".join(lead_pairs())
         for text in ("A" + every, "A" * 2 + every, "A" * 3 + every, "A" * 4 + every):
             add("lead", text, {"length": counted(fmt, text)})
