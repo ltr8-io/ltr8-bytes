@@ -84,9 +84,10 @@ the Python, the Go or the Rust keeps a default arm.
 ## What the host answers
 
 Each port takes its language's bytes and text, and defines a type for neither. Each host's decoder
-was asked the 2,572 texts of the suite that have no options and no lone surrogate, and then every
-text of up to 8 characters, or 10 in Go, made of two of the alphabet's, a line feed, and `=` or a
-space. Python was run at 3.11 to 3.15, and Go at 1.27.5.
+was asked the 2,572 texts of the suite at this hub's commit 636edf1 that have no options and no lone
+surrogate, and then every text of up to 8 characters, or 10 in Go, made of two of the alphabet's, a
+line feed, and `=` or a space. Python was run at 3.11 to 3.15, and Go at 1.27.5. The suite has grown
+since, and the run was not repeated.
 
 | Question | Python | Go | Rust |
 | --- | --- | --- | --- |
@@ -126,8 +127,7 @@ handed its texts to it and looked no further fails those cases.
   is tested with `is None`.
 - `is_valid_bytes` and `parser.is_valid` read the text and drop the octets, so each costs what a
   read does.
-- The size of a text is its code points, `len(text)`, a lone surrogate one; that of octets is the
-  characters UTF-8 decodes them to, each maximal subpart of an ill-formed sequence one.
+- The size of a text is its code points, `len(text)`, a lone surrogate one.
 - An option is unset where it is `None`, and a 0 is set. A `bool` is no number here: it is a
   `TypeError`, as a wrong type of text or of encoding is, also from a read that answers `None` or a
   boolean. An encoding that is a `str` and none of the four is a `ValueError`.
