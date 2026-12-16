@@ -45,6 +45,11 @@ One of them changes an answer: the Java's `DECODER`.
   - What a parser was made of: the Go and the Rust have no name for it.
   - The text written into a caller's array, and the counts of characters and of octets from a size:
     the Java alone has them.
+- **What a parser was made of answers its maximum as each port keeps it.** Where neither
+  `max_length` nor `length` is set, the Java's `maxLength()` and the TypeScript's
+  `parser.options.maxLength` answer the default, 16,777,216, and the Python's `parser.max_length`
+  answers `None`, since no option was set. Each parser admits the same texts. A Python parser given
+  a `max_length` of 16 MiB answers 16,777,216, and is not equal to one given none.
 - **A high surrogate followed by a low one may be two characters in Python.** A `str` there holds
   code points, so it can hold the two one after the other, beside the one character that they are in
   UTF-16. They are then two characters of three octets each, for the length and for a size. A Java
