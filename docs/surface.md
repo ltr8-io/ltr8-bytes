@@ -9,8 +9,8 @@ version.
 The entry points are those the case format names, so that a port's reader asks each case through
 every one its port has.
 
-The names are those of each port's first implementation, and none is released. What goes with the
-names of the Python, the Go and the Rust is below, under Beside the names.
+The names are those of 1.0.0, which every port has released. What goes with the names of the Python,
+the Go and the Rust is below, under Beside the names.
 
 ## The encodings
 

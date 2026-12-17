@@ -18,19 +18,19 @@ limit, to 128 MiB at most: [`docs/surface.md`](docs/surface.md) names the option
 library's and no standard's, and count the octets and not the text. More than that takes a decoder
 of one's own. Writing is not limited.
 
-The project is being set up. The Java, the TypeScript, the Python, the Go and the Rust each hold a
-first implementation, and nothing is released. [`docs/surface.md`](docs/surface.md) gives each
-question and its name in each language.
+Every port has released 1.0.0: the Java, the TypeScript, the Python, the Go and the Rust, each in
+its own repository. [`docs/surface.md`](docs/surface.md) gives each question and its name in each
+language.
 
 ## The ports
 
 | Port       | Repository                                                                | Package                            | Released | Minimum runtime               |
 | ---------- | ------------------------------------------------------------------------- | ---------------------------------- | -------- | ----------------------------- |
-| Java       | [ltr8-bytes-java](https://github.com/ltr8-io/ltr8-bytes-java)             | `io.ltr8:ltr8-bytes`               | nothing  | Java 21                       |
-| TypeScript | [ltr8-bytes-typescript](https://github.com/ltr8-io/ltr8-bytes-typescript) | `@ltr8/bytes`                      | nothing  | Node 24, or a current browser |
-| Python     | [ltr8-bytes-python](https://github.com/ltr8-io/ltr8-bytes-python)         | `ltr8-bytes`                       | nothing  | Python 3.11                   |
-| Go         | [ltr8-bytes-go](https://github.com/ltr8-io/ltr8-bytes-go)                 | `ltr8.io/bytes` | nothing  | Go 1.26                       |
-| Rust       | [ltr8-bytes-rust](https://github.com/ltr8-io/ltr8-bytes-rust)             | `ltr8-bytes`                       | nothing  | Rust 1.85                     |
+| Java | [ltr8-bytes-java](https://github.com/ltr8-io/ltr8-bytes-java) | [`io.ltr8:ltr8-bytes`](https://central.sonatype.com/artifact/io.ltr8/ltr8-bytes) | 1.0.0 | Java 21 |
+| TypeScript | [ltr8-bytes-typescript](https://github.com/ltr8-io/ltr8-bytes-typescript) | [`@ltr8/bytes`](https://www.npmjs.com/package/@ltr8/bytes) | 1.0.0 | Node 24, or a current browser |
+| Python | [ltr8-bytes-python](https://github.com/ltr8-io/ltr8-bytes-python) | [`ltr8-bytes`](https://pypi.org/project/ltr8-bytes/) | 1.0.0 | Python 3.11 |
+| Go | [ltr8-bytes-go](https://github.com/ltr8-io/ltr8-bytes-go) | [`ltr8.io/bytes`](https://pkg.go.dev/ltr8.io/bytes) | 1.0.0 | Go 1.26 |
+| Rust | [ltr8-bytes-rust](https://github.com/ltr8-io/ltr8-bytes-rust) | [`ltr8-bytes`](https://crates.io/crates/ltr8-bytes) | 1.0.0 | Rust 1.85 |
 
 This table is the record of what is released, and is changed with each release. Each port's
 README says how to install and use it.
@@ -48,7 +48,8 @@ with the other ports. A new port joins at the current `MAJOR.MINOR`, at a patch 
 conformance suite at project version `MAJOR.MINOR` is this repository at the tag `vMAJOR.MINOR.0`.
 The table below records what each port has released.
 
-No project version is released. The first is 1.0.0.
+The first project version is 1.0.0, and every port has released it. This repository is tagged
+`v1.0.0` at `8c1d332`.
 
 ## Conformance
 
