@@ -1,4 +1,4 @@
-{"family": "choice-missing-padding", "about": "The texts of missing-padding read with allow_missing_padding set, each under the id it has there, and those of the table of ltr8-io/ltr8-bytes#55 with the option false.", "cases": [
+{"family": "choice-missing-padding", "about": "The texts of missing-padding read with allow_missing_padding set, each under the id it has there; those of the table of ltr8-io/ltr8-bytes#55 with the option false; and base32 and base16 with it set, which make no parser, and false.", "cases": [
 {"id": "choice-missing-padding.base64.last.1", "format": "base64", "options": {"allow_missing_padding": true}, "input": "", "accepted": "", "written": ""},
 {"id": "choice-missing-padding.base64.last.2", "format": "base64", "options": {"allow_missing_padding": true}, "input": "=", "refused": {"reason": "PADDING", "index": 0}},
 {"id": "choice-missing-padding.base64.last.3", "format": "base64", "options": {"allow_missing_padding": true}, "input": "==", "refused": {"reason": "PADDING", "index": 0}},
@@ -914,5 +914,16 @@
 {"id": "choice-missing-padding.base64url.off.7", "format": "base64url", "options": {"allow_missing_padding": false}, "input": "TQ===", "refused": {"reason": "LENGTH"}},
 {"id": "choice-missing-padding.base64url.off.8", "format": "base64url", "options": {"allow_missing_padding": false}, "input": "TWE==", "refused": {"reason": "LENGTH"}},
 {"id": "choice-missing-padding.base64url.off.9", "format": "base64url", "options": {"allow_missing_padding": false}, "input": "aGVsbG8", "refused": {"reason": "LENGTH"}},
-{"id": "choice-missing-padding.base64url.off.10", "format": "base64url", "options": {"allow_missing_padding": false}, "input": "uuueGVsbG8=", "refused": {"reason": "LENGTH"}}
+{"id": "choice-missing-padding.base64url.off.10", "format": "base64url", "options": {"allow_missing_padding": false}, "input": "uuueGVsbG8=", "refused": {"reason": "LENGTH"}},
+{"id": "choice-missing-padding.base32.set.1", "format": "base32", "options": {"allow_missing_padding": true}, "refused": {"options": true}},
+{"id": "choice-missing-padding.base32.set.2", "format": "base32", "options": {"allow_missing_padding": true, "max_length": 4}, "refused": {"options": true}},
+{"id": "choice-missing-padding.base32.off.1", "format": "base32", "options": {"allow_missing_padding": false}, "input": "", "accepted": "", "written": ""},
+{"id": "choice-missing-padding.base32.off.2", "format": "base32", "options": {"allow_missing_padding": false}, "input": "MY======", "accepted": "66", "written": "MY======"},
+{"id": "choice-missing-padding.base32.off.3", "format": "base32", "options": {"allow_missing_padding": false}, "input": "MY", "refused": {"reason": "LENGTH"}},
+{"id": "choice-missing-padding.base32.off.4", "format": "base32", "options": {"allow_missing_padding": false}, "input": "MZXW6YQ", "refused": {"reason": "LENGTH"}},
+{"id": "choice-missing-padding.base16.set.1", "format": "base16", "options": {"allow_missing_padding": true}, "refused": {"options": true}},
+{"id": "choice-missing-padding.base16.set.2", "format": "base16", "options": {"allow_missing_padding": true, "max_length": 4}, "refused": {"options": true}},
+{"id": "choice-missing-padding.base16.off.1", "format": "base16", "options": {"allow_missing_padding": false}, "input": "", "accepted": "", "written": ""},
+{"id": "choice-missing-padding.base16.off.2", "format": "base16", "options": {"allow_missing_padding": false}, "input": "4d", "accepted": "4d", "written": "4d"},
+{"id": "choice-missing-padding.base16.off.3", "format": "base16", "options": {"allow_missing_padding": false}, "input": "4", "refused": {"reason": "LENGTH"}}
 ]}

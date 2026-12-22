@@ -156,6 +156,25 @@ def scan_length_before_run(fmt: str, units: list[int], characters: int):
     return scan(fmt, units, characters, allow=True)
 
 
+def scan_length_whole(fmt: str, units: list[int], characters: int):
+    """A third reading of #55's fourth point, RFC 7515 appendix C's: every text of 4n + 1
+    characters is refused for its length, judged first and by itself, ``TQ===`` among them."""
+    if characters % 4 == 1:
+        return ("refused", "LENGTH", None)
+    return scan(fmt, units, characters, allow=True)
+
+
+# Each alphabet's two characters that the other has in their place.
+OTHER = {"base64": {ord("-"): ord("+"), ord("_"): ord("/")},
+         "base64url": {ord("+"): ord("-"), ord("/"): ord("_")}}  # fmt: skip
+
+
+def scan_other_alphabet(fmt: str, units: list[int], characters: int):
+    """The other reading of the alphabets under #55's option: the other alphabet's two characters
+    read as this one's."""
+    return scan(fmt, [OTHER[fmt].get(c, c) for c in units], characters, allow=True)
+
+
 def scan_base32(units: list[int]):
     end = len(units)
     while end > 0 and units[end - 1] == ord("="):
@@ -274,8 +293,8 @@ class Writer:
         if not builds(options or {}):
             raise SystemExit(f"{options}: a text read under options that make no parser")
         allow = (options or {}).get(OPTION, False)
-        if OPTION in (options or {}) and fmt not in UNPADDED:
-            raise SystemExit(f"{fmt}: {OPTION} is an option of base64 and base64url alone")
+        if allow and fmt not in UNPADDED:
+            raise SystemExit(f"{fmt}: {OPTION} set is an option of base64 and base64url alone")
         answer = scan(fmt, units, characters, allow)
         if allow:
             verdict = independent_unpadded(fmt, whole, characters)
@@ -932,8 +951,7 @@ def where(reason: str, index: int, n: int) -> str:
 
 def long_texts_complete(cases: list[dict]) -> None:
     """Stops the writer unless each format has, at each length, a text accepted, and a refusal for
-    each reason a long text can have, first, inside and last, as text; and as octets the same but
-    for padding and a character after it, which need not be last."""
+    each reason a long text can have, first, inside and last, as text and as octets."""
     found = set()
     for case in cases:
         _, characters = subject(case)
@@ -950,8 +968,7 @@ def long_texts_complete(cases: list[dict]) -> None:
         UNPADDED, LONG, ("CHARACTER", "PADDING", "TRAILING"), places
     ):
         wanted.add((fmt, n, "text", reason, place))
-        if reason == "CHARACTER" or place == "first":
-            wanted.add((fmt, n, "octets", reason, place))
+        wanted.add((fmt, n, "octets", reason, place))
     if any(t - 4 not in LONG or t not in LONG for t in THRESHOLDS):
         raise SystemExit("long-texts: a threshold without a length just under it and at it")
     missing = sorted(wanted - found, key=str)
@@ -987,7 +1004,8 @@ def missing_padding(w: Writer) -> None:
     chosen = w.family(
         "choice-missing-padding",
         "The texts of missing-padding read with allow_missing_padding set, each under the id it"
-        " has there, and those of the table of ltr8-io/ltr8-bytes#55 with the option false.",
+        " has there; those of the table of ltr8-io/ltr8-bytes#55 with the option false; and base32"
+        " and base16 with it set, which make no parser, and false.",
     )
     for fmt in UNPADDED:
         foreign = {"base64": "-_", "base64url": "+/"}[fmt]
@@ -1060,6 +1078,13 @@ def missing_padding(w: Writer) -> None:
         # The option given as false reads as the option unset.
         for text, _ in ISSUE:
             w.read(chosen, "choice-missing-padding", f"{fmt}.off", fmt, text, {OPTION: False})
+    # A parser of base32 or base16 is not made with the option set, and is made with it false.
+    for fmt, texts in [("base32", ["", "MY======", "MY", "MZXW6YQ"]), ("base16", ["", "4d", "4"])]:
+        for opts in [{OPTION: True}, {OPTION: True, "max_length": 4}]:
+            case = {"id": w.next_id("choice-missing-padding", f"{fmt}.set"), "format": fmt}
+            chosen.append({**case, "options": opts, "refused": {"options": True}})
+        for text in texts:
+            w.read(chosen, "choice-missing-padding", f"{fmt}.off", fmt, text, {OPTION: False})
     issue_answers(chosen)
     missing_padding_complete(plain, chosen)
 
@@ -1098,11 +1123,22 @@ def missing_padding_complete(plain: list[dict], chosen: list[dict]) -> None:
     quantum the option admits, zero and not, in each of the three; a character outside the alphabet
     before the last quantum, in it and after a `=`, in a text whose length is refused and in one
     whose is not; the other alphabet's characters, a space, a line feed and beyond ASCII; each
-    reason and each constraint, and the reasons as octets."""
+    reason and each constraint, and the reasons as octets; #55's table with the option false,
+    answered as with it unset; and of base32 and base16, the option set making no parser and
+    false making one."""
     twins = {c["id"].split(".", 1)[1]: c for c in plain}
+    unset = {(c["format"], c["input"]): c for c in plain if ".issue." in c["id"]}
+    others = set()
     for case in chosen:
         name = case["id"].split(".", 1)[1]
+        if case["format"] not in UNPADDED:
+            refuses = case.get("refused") == {"options": True}
+            others.add((case["format"], case["options"][OPTION], refuses))
+            continue
         if case["options"].get(OPTION) is False:
+            twin = unset.pop((case["format"], case["input"]), None)
+            if twin is None or {**twin, "id": case["id"], "options": case["options"]} != case:
+                raise SystemExit(f"{case['id']}: not answered as #55's text with the option unset")
             continue
         twin = twins.pop(name, None)
         rest = {k: v for k, v in case["options"].items() if k != OPTION}
@@ -1110,10 +1146,15 @@ def missing_padding_complete(plain: list[dict], chosen: list[dict]) -> None:
             raise SystemExit(f"{case['id']}: no case of missing-padding of the same text")
     if twins:
         raise SystemExit(f"missing-padding: {sorted(twins)[:5]} not read with the option")
+    if unset:
+        raise SystemExit(f"choice-missing-padding: {sorted(unset)[:5]} not read with it false")
+    for fmt in ("base32", "base16"):
+        if not {(fmt, True, True), (fmt, False, False)} <= others:
+            raise SystemExit(f"choice-missing-padding: {fmt} with the option set or false missing")
     found = set()
     for case in chosen:
         options = case["options"]
-        if not options.get(OPTION):
+        if not options.get(OPTION) or case["format"] not in UNPADDED:
             continue
         fmt = case["format"]
         units, characters = subject(case)
@@ -1199,12 +1240,17 @@ def rests_trailing_bits(case: dict) -> bool:
 
 
 def rests_still_refused(case: dict) -> bool:
-    return is_set(case) and (
-        reason_of(case) in ("LENGTH", "PADDING", "TRAILING") or rests_trailing_bits(case)
-    )
+    if not is_set(case) or case["format"] not in UNPADDED:
+        return False
+    if reason_of(case) in ("LENGTH", "PADDING", "TRAILING") or rests_trailing_bits(case):
+        return True
+    read = judged(case, lambda f, u, n: scan(f, u, n, allow=True))
+    return judged(case, scan_other_alphabet) != read
 
 
 def rests_reasons(case: dict) -> bool:
+    if "input" not in case and "octets" not in case:
+        return False
     if is_set(case):
         return reason_of(case) in ("LENGTH", "PADDING", "TRAILING")
     if case["format"] not in UNPADDED or reason_of(case) != "LENGTH":
@@ -1216,14 +1262,19 @@ def rests_reasons(case: dict) -> bool:
 
 
 def rests_order(case: dict) -> bool:
-    if not is_set(case):
+    if not is_set(case) or case["format"] not in UNPADDED:
         return False
     read = judged(case, lambda f, u, n: scan(f, u, n, allow=True))
-    return any(judged(case, other) != read for other in (scan_length_last, scan_length_before_run))
+    others = (scan_length_last, scan_length_before_run, scan_length_whole)
+    return any(judged(case, other) != read for other in others)
+
+
+def rests_other_formats(case: dict) -> bool:
+    return OPTION in case.get("options", {}) and case["format"] not in UNPADDED
 
 
 def rests_lengths(case: dict) -> bool:
-    return is_set(case) and bool(LENGTHS & case["options"].keys())
+    return is_set(case) and case["format"] in UNPADDED and bool(LENGTHS & case["options"].keys())
 
 
 LENGTHS = frozenset({"length", "min_length", "max_length"})
@@ -1235,6 +1286,7 @@ CHOICES = {
     "reasons": (rests_reasons, None),
     "order": (rests_order, None),
     "lengths": (rests_lengths, None),
+    "other-formats": (rests_other_formats, None),
 }
 
 
@@ -1243,8 +1295,6 @@ def choices(suite: list[lc.Family]) -> dict[str, list[str]]:
     found: dict[str, list[str]] = {name: [] for name in CHOICES}
     for family in suite:
         for case in family.cases:
-            if "input" not in case and "octets" not in case:
-                continue
             for name, (rests, own) in CHOICES.items():
                 if family.name != own and rests(case):
                     found[name].append(case["id"])

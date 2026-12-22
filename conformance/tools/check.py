@@ -28,7 +28,8 @@ LENGTHS = {
     "min_length": lc.an_int(-lc.LARGEST),
     "max_length": lc.an_int(-lc.LARGEST),
 }
-# allow_missing_padding, of ltr8-io/ltr8-bytes#55, is an option of base64 and base64url alone.
+# allow_missing_padding, of ltr8-io/ltr8-bytes#55, reads base64 and base64url; a parser of base32 or
+# base16 is not made with it set.
 PADDED = {**LENGTHS, write_cases.OPTION: lc.a_bool}
 
 
@@ -46,7 +47,7 @@ SPEC = lc.Spec(
             writes=True,
             octets=True,
             written=True,
-            options=PADDED if name in write_cases.UNPADDED else LENGTHS,
+            options=PADDED,
             reasons=reasons,
             constraints=frozenset(LENGTHS),
             defaults=frozenset({"max_length"}),
