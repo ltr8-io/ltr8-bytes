@@ -12,7 +12,10 @@ or more, whose length is right, to `java.util.Base64`, and refuses a text that d
 `DECODER`, with no index. The suite holds every port to each case's reason and index
 (ltr8-io/ltr8-bytes#54), so the Java at 1.0.0 fails the cases of such texts that are refused for a
 character, for padding or for a character after it, whose answer the other four ports give. The
-issue proposes that the Java scans such a text again for the reason and the index.
+owner ruled on 2026-12-22 that the reason and the index come from a second, slower read, which runs
+only where a caller asks for them ([`surface.md`](surface.md), What is ruled, and what awaits a
+ruling). That no difference stays here is this hub's reading of what the ruling leaves, and awaits
+the owner.
 
 ## Ones that change no answer
 

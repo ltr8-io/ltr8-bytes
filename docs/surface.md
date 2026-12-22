@@ -98,24 +98,28 @@ holds the cases of both, and marks each case whose answer rests on a point not r
 a path to get the index which would run a potentially slower read over the data. It isn't giving
 the index because it doesn't get it." Then, of the two options the issue's comment set out for who
 runs that read: "yes.. take the second option for getting the index.. runs only when the caller
-asks." The second, as the comment put it, is that the read runs only where a caller asks for the
-reason and the index. As this surface stands, that is a read that raises a refusal, or answers one
-without raising; a read that answers whether, or nothing, gives neither. What awaits a ruling, as
-the issue proposes it:
+asks." So it is ruled that the reason and the index come from a second, slower read, which runs
+only where a caller asks for them. As this surface stands, that is a read that raises a refusal, or
+answers one without raising; a read that answers whether, or nothing, gives neither.
 
-1. Where `java.util.Base64` refuses, the Java scans the text for the reason and the index, as the
-   Python does. A text the JDK accepts keeps its speed; a refused one pays one scan more.
-   Recommended.
-2. `DECODER` stays a member of the enum and is no longer given. Removing a member breaks a
-   caller's switch. `BytesRefusal.decoder` stays, is no longer called, and its documentation says
-   so. Recommended.
-3. The hub withdraws the difference: the entry of `differences.md` and the allowance of its cases
-   README go, so that every port is held to each case's reason and index. Recommended. The suite
-   holds it so: no case's answer rests on it, and the `long-texts` family asks it.
-4. The version: the Java's change alone could be a patch of the Java; withdrawing the allowance
-   changes what the suite holds every port to, and the hub says whether that is a minor version.
-   Recommended: released with the option of #55, if that is ruled, as a minor version in every port
-   together.
+That is the issue's first point narrowed. As the issue wrote it, the Java scans the text wherever
+`java.util.Base64` refuses it, which is wider than the ruling, and is not ruled.
+
+Of the third point, that the hub withdraws the difference, the owner said nothing in words. The
+difference is withdrawn here because, by the ruling, no refusal a caller is given lacks its reason
+and its index: the entry of `differences.md` and the allowance of the cases' README go, and every
+port is held to each case's reason and index. That is this hub's reading of what the ruling leaves,
+and awaits the owner. No case's answer rests on it, and the `long-texts` family asks it.
+
+What awaits a ruling, as the issue proposes it:
+
+- Its second point: `DECODER` stays a member of the enum and is no longer given, since removing a
+  member breaks a caller's switch. `BytesRefusal.decoder` stays, is no longer called, and its
+  documentation says so. Recommended.
+- Its fourth point, the version: the Java's change alone could be a patch of the Java; withdrawing
+  the allowance changes what the suite holds every port to, and the hub says whether that is a
+  minor version. Recommended: released with the option of #55, if that is ruled, as a minor version
+  in every port together.
 
 **ltr8-io/ltr8-bytes#55.** The owner, 2026-12-22: "So its also a question of providing lenient
 options to parsers." And of the family's options: "I accept the allow_ vs refuse_ naming. I also
@@ -136,11 +140,33 @@ issue proposes it, each recommended but the last:
    absent index. That absent index awaits a ruling of its own.
 4. The order of judgement: the length is judged first today, as a whole number of quanta; under the
    option it is judged as a length of 4n, 4n + 2 or 4n + 3 characters before the padding, and the
-   padding after it. The suite reads this as the issue's table does, `TWFuT=` refused for `PADDING`
-   at 5: a text of 4n + 1 characters is refused for its length where it does not end in `=`.
+   padding after it. **The point's words and its table conflict.** Read as judging first the
+   length of the characters before the padding, the words refuse `TWFuT=` for `LENGTH`, where the
+   table refuses it for `PADDING` at 5. Read as judging the whole length first, as RFC 7515
+   appendix C does, they refuse `TQ===` and `TWE==` for `LENGTH`, where the table refuses each for
+   `TRAILING` at 4. The suite follows the table, which contradicts the words at `TWFuT=`: a text of
+   4n + 1 characters is refused for its length where it does not end in `=`, and is otherwise read
+   on. That awaits a ruling. The README's row for this point names every case whose answer differs
+   under either of those readings, or with the length judged after the scan from the left.
 5. `length`, `min_length` and `max_length` count the octets the text decodes to, from its size, as
-   today; `count` answers under the parser's option.
+   today; `count` answers under the parser's option. What is undecided, and awaits a ruling, is
+   where that `count` lives. Today `count` is the encoding's, `BytesEncoding.count(text, from, to)`
+   in the Java, and no parser has one. So either the encoding's stays strict and the parser gains a
+   `count` that answers under its option, or the encoding's is the one, and answers as today. No
+   case asks `count`. The Java's branch `feat/missing-padding-and-index` does the first: the
+   encoding's `count` stays strict, and `BytesParser.count(text, from, to)` counts a text short of
+   its padding as its padded quantum, `TQ` and `TQ=` as `TQ==`.
 6. Base32: not recommended now, since RFC 9651 and RFC 7515 need base64 and base64url alone.
+
+The issue says nothing of a parser of base32 or base16 given the option, and the TypeScript's
+options object and the Go's `ParserOptions` are one type for the four encodings, so the ports could
+part on it. The hub has no option that applies to one encoding and not another, so it follows its
+rule for options that admit nothing: **a parser of base32 or base16 is not made with the option
+set**, and the case is `{"options": true}`; with it `false`, one is made as without it, since a host
+whose options are one type cannot tell `false` from unset. That is this hub's choice, and awaits a
+ruling; the README's last row of The choices names its cases. The Java's branch does the same: its
+`build()` throws `IllegalArgumentException` where `allowMissingPadding` is set for base32 or base16,
+and builds the parser where it is false.
 
 A new option is a minor version, released in every port together, by the family's rule. No version
 is set for either issue.
