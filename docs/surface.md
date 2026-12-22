@@ -9,10 +9,11 @@ version.
 The entry points are those the case format names, so that a port's reader asks each case through
 every one its port has.
 
-The names are those of 1.0.0, which every port has released, but for one row: the option of
-missing padding, which no port has released and which awaits a ruling (What is ruled, and what
-awaits a ruling). What goes with the names of the Python, the Go and the Rust is below, under Beside
-the names.
+The names are those of 1.0.0, which every port has released, but for what the Java's `main` adds
+for ltr8-io/ltr8-bytes#55, not released: the option of missing padding, which awaits a ruling, and
+a parser's `count` under it (What is ruled, and what awaits a ruling). No other port's `main` has
+either. What goes with the names of the Python, the Go and the Rust is below, under Beside the
+names.
 
 ## The encodings
 
@@ -42,7 +43,7 @@ the extended hex alphabet of section 7, `base32hex`, is not read.
 | The text of octets, padded                             | `encoding.text(octets)`, and `text(octets, from, to)`        | `bytesText(octets, encoding)`                 | `bytes_text(octets, encoding)` | `encoding.Text(octets)` | `encoding.text(octets)` |
 | The text written into a caller's array                 | `encoding.writeText(octets, from, to, destination, offset)`  |                                               | | | |
 | How many characters that many octets are written in    | `encoding.textLength(count)` → `long`                        |                                               | | | |
-| How many octets a text holds if it is of the encoding, from its size and padding, unread | `encoding.count(text, from, to)`, of octets too; -1 where those refuse it | | | | |
+| How many octets a text holds if it is of the encoding, from its size and padding, unread | `encoding.count(text, from, to)`, of octets too; -1 where those refuse it. On the Java's `main`, not released, `parser.count(text, from, to)` too, which counts under the parser's `allowMissingPadding` | | | | |
 
 ## A parser with lengths
 
@@ -54,7 +55,7 @@ the extended hex alphabet of section 7, `base32hex`, is not read.
 | The parser of an encoding with no option       | `BytesParser.BASE64` and three more, each a `BytesParser<byte[]>` | `bytesParser(encoding)`                                   | `BytesParser(encoding)` | `NewParser(encoding, ParserOptions{})`, and an `error` | `BytesParser::new(encoding)` |
 | Its reads                                      | `parse` → `T`, `tryParse` → `Optional<T>`, `isValid`, each of the forms above, and `parse(text, from, to, destination, offset)`, of octets too | `parse`, `tryParse`, `isValid`, `refusal`                 | `parser.parse`, `parser.try_parse`, `parser.is_valid`, each with `pos` and `endpos` | `parser.Parse`, `parser.Valid` | `parser.parse`, `parser.is_valid` |
 | The option octets break, if any                | `parser.violation(octets)` → `Optional<Constraint>`             | `parser.violation(octets)` → a string or `undefined`      | `parser.violation(octets)`, a string or `None` | `parser.Violation(octets)`, a `Constraint` and whether there is one | `parser.violation(octets)`, an `Option<Constraint>` |
-| Base64 and base64url whose last quantum's padding is absent or short, off where unset: proposed in ltr8-io/ltr8-bytes#55 | `allowMissingPadding` on the builder, being written | to come: `allowMissingPadding` in the options | to come: `allow_missing_padding` | to come: `AllowMissingPadding`, a field of `ParserOptions` | to come: `allow_missing_padding` |
+| Base64 and base64url whose last quantum's padding is absent or short, off where unset: proposed in ltr8-io/ltr8-bytes#55 | `BytesParser.Builder.allowMissingPadding(boolean)`, and `BytesParser.allowMissingPadding()`, whether it is set: on the Java's `main`, not released | proposed: `allowMissingPadding` in the options; not on its `main` | proposed: `allow_missing_padding`; not on its `main` | proposed: `AllowMissingPadding`, a field of `ParserOptions`; not on its `main` | proposed: `allow_missing_padding`; not on its `main` |
 | What it was made of                            | `encoding()`, `length()`, `minLength()`, `maxLength()`          | `parser.encoding`, `parser.options`, frozen               | `parser.encoding`, `parser.length`, `parser.min_length`, `parser.max_length` | | |
 | Options that admit nothing make no parser      | `IllegalArgumentException` from `build()`                       | `RangeError` from `bytesParser`, of the first reason      | `ValueError`, or `TypeError` for a wrong type | the `error` of `NewParser` | `BuildError` from `build()` |
 | Why options admit nothing                      | the message of that exception                                   | `bytesOptionViolations(options)` → every reason, in order: a `BytesOptionViolation`, whose `rule` is a `BytesOptionRule` | the message of that exception | the message of that `error` | the message of that `BuildError` |
@@ -65,19 +66,23 @@ the extended hex alphabet of section 7, `base32hex`, is not read.
 | ---------------------------------------- | --------------------------------------------------------- | --------------------------------------------- | --- | --- | --- |
 | Text that is not of the encoding         | `BytesSyntaxException`, an `IllegalArgumentException`     | `BytesSyntaxError`, a `SyntaxError`           | `BytesSyntaxError` | `*SyntaxError` | `BytesParserError::Syntax` |
 | Why                                      | `exception.reason()`                                      | `error.reason`, one of four strings           | `error.reason`, whose type is `Reason` | `Reason` | `reason`, a `Reason` |
-| The reasons                              | `LENGTH`, `CHARACTER`, `PADDING`, `TRAILING`, `DECODER`   | the first four                                | the first four, as strings | `ReasonLength`, `ReasonCharacter`, `ReasonPadding`, `ReasonTrailing`, whose text is the suite's | `Length`, `Character`, `Padding`, `Trailing` |
+| The reasons                              | `LENGTH`, `CHARACTER`, `PADDING`, `TRAILING`, `DECODER`; on the Java's `main`, not released, no read gives `DECODER` | the first four                                | the first four, as strings | `ReasonLength`, `ReasonCharacter`, `ReasonPadding`, `ReasonTrailing`, whose text is the suite's | `Length`, `Character`, `Padding`, `Trailing` |
 | Where                                    | `exception.index()`, `-1` for a refusal of length         | `error.index`, absent for a refusal of length | `error.index`, `None` for a refusal of length | `Index`, -1 for a refusal of length | `index`, an `Option<usize>` |
 | Octets of a number the options refuse    | `BytesConstraintException`, an `IllegalArgumentException` | `BytesConstraintError`, a `RangeError`        | `BytesConstraintError` | `*ConstraintError` | `BytesParserError::Constraint` |
 | Every refusal of a parse | `BytesParserException`, sealed and abstract, an `IllegalArgumentException`: a `BytesSyntaxException` or a `BytesConstraintException`, and no other; a `switch` over it needs no default | `BytesParserError`, the type `BytesSyntaxError \| BytesConstraintError`, and `isBytesParserError(e)`, a guard that stands for catching the base: `instanceof` narrows over the union, and a later minor version may add a kind, so a caller keeps a default arm | `BytesParserError`, a `ValueError`: a `BytesSyntaxError` or a `BytesConstraintError`, and no other | `ParserError`, an interface that `*SyntaxError` and `*ConstraintError` alone implement, the target of `errors.As`; a type switch over it has a `default` | `BytesParserError`, the enum of `Syntax` and `Constraint`, `#[non_exhaustive]`, so a `match` on it has an arm for the rest |
 | Which option, and the number of octets counted from the text's size | `exception.constraint()`, `exception.count()`, `exception.bound()`, the figure the text was held to, or -1 where the constraint has none | `error.constraint`, `error.count`; `error.bound?`, a `number`: the figure a length was held to, absent for every other constraint | `error.constraint`, whose type is `Constraint`, `error.count`, and `error.bound`, the figure a length was held to, an `int`, or `None` for every other constraint | `Constraint`, `Count`, and `Bound`, the figure a length was held to, or -1 for every other constraint | `constraint`, a `Constraint`, `count`, and `bound`, the figure a length was held to, an `Option<usize>`, `None` for every other constraint |
 | The three options                        | `MIN_LENGTH`, `MAX_LENGTH`, `LENGTH`                      | the same three, as strings                    | the same three, as strings | `ConstraintMinLength`, `ConstraintMaxLength`, `ConstraintLength`, whose text is the field's name: `MinLength` | `MinLength`, `MaxLength`, `Length` |
-| A refusal answered without raising       | `BytesRefusal<T>`: `syntax`, `decoder` and `constraint`, each required, `constraint` handed the figure as `bound`; `BytesRefusal.of(syntax, constraint)` takes two functions for the three methods, and its `decoder` is its `syntax` given `DECODER` at index -1; `throwing()` raises as `parse` does | `BytesRefusal`: a `BytesSyntaxRefusal` or a `BytesConstraintRefusal`; the constraint refusal's `bound?` is the same, and an `index?` is absent where a refusal names no place | | | |
+| A refusal answered without raising       | `BytesRefusal<T>`: `syntax`, `decoder` and `constraint`, each required, `constraint` handed the figure as `bound`; `BytesRefusal.of(syntax, constraint)` takes two functions for the three methods, and its `decoder` is its `syntax` given `DECODER` at index -1; `throwing()` raises as `parse` does. 1.0.0 calls `decoder` where `java.util.Base64` refuses a text; on the Java's `main`, not released, no read calls it | `BytesRefusal`: a `BytesSyntaxRefusal` or a `BytesConstraintRefusal`; the constraint refusal's `bound?` is the same, and an `index?` is absent where a refusal names no place | | | |
 
 The reason and the index are the same in every port, and the suite holds each port to them. The
 Java's `DECODER` is the reason its 1.0.0 gives, with no index, for a long base64 text that
-`java.util.Base64` refuses, which the suite does not allow ([`differences.md`](differences.md)). A
-refusal under `allow_missing_padding` is a syntax refusal, of the four reasons, and the option names
-no constraint. The message is each port's own, and holds nothing of the text, as no field or cause
+`java.util.Base64` refuses, which the suite does not allow ([`differences.md`](differences.md)). On
+the Java's `main`, not released, a `parse` of a text that `java.util.Base64` refuses reads the text
+a second time by the library's own scan, and refuses it with the reason and the index every other
+port gives; `tryParse` and `isValid` do not run that read. `DECODER` and `BytesRefusal.decoder` are
+kept there so that a caller's code compiles, and no read gives the one or calls the other. A refusal
+under `allow_missing_padding` is a syntax refusal, of the four reasons, and the option names no
+constraint. The message is each port's own, and holds nothing of the text, as no field or cause
 of a refusal does (the contract's Judging a case).
 
 Either refusal is a `BytesParserError`, a `ValueError`, in the Python. In the Go each is a type of
@@ -92,31 +97,46 @@ the Python, the Go or the Rust keeps a default arm.
 Two issues change the surface: ltr8-io/ltr8-bytes#54, the index of a refusal that a port's host's
 decoder gives none for, and ltr8-io/ltr8-bytes#55, the option `allow_missing_padding`. The suite
 holds the cases of both, and marks each case whose answer rests on a point not ruled
-([`../conformance/cases/README.md`](../conformance/cases/README.md), The choices).
+([`../conformance/cases/README.md`](../conformance/cases/README.md), The choices). The Java's `main`
+holds both, from ltr8-io/ltr8-bytes-java#23, and neither is released. #54 asks nothing of the other
+four ports, and none of their `main` branches has the option of #55.
 
 **ltr8-io/ltr8-bytes#54.** The owner, 2026-12-22: "I think the answer is for the library to provide
 a path to get the index which would run a potentially slower read over the data. It isn't giving
 the index because it doesn't get it." Then, of the two options the issue's comment set out for who
 runs that read: "yes.. take the second option for getting the index.. runs only when the caller
 asks." So it is ruled that the library provides a path to get the index, by a potentially slower
-read over the data, which runs only when the caller asks. This hub reads the ruling further, and
-that reading awaits the owner: the reason comes by the same read, and "when the caller asks" is a
-read that raises a refusal or answers one without raising, and not one that answers only whether.
+read over the data, which runs only when the caller asks.
 
-That is the issue's first point narrowed. As the issue wrote it, the Java scans the text wherever
-`java.util.Base64` refuses it, which is wider than the ruling, and is not ruled.
+Then, of the Java as ltr8-io/ltr8-bytes-java#23 wrote it, where every `parse` reads the text again
+where `java.util.Base64` refuses it, and `tryParse` and `isValid` do not: "I expected an extra
+method so that the caller could request where the error occurred possibly giving the exception
+reason so the index could be found faster. The parse moving for 10µs to 120–143 µs is what we
+wanted to avoid... although as you've said it only happens on refusal so keep it as is. No extra
+method required." The 120 to 143 µs in those words was the pull request's first measurement, since
+corrected. By the Java's README, Speed, a 64 KiB text refused at its end costs a `parse` about 41 µs
+where the JDK's refusal alone took about 10 µs, and a 12 MiB one about 18 ms where it took about
+7.5 ms.
+
+So the Java is kept as it is on its `main`, not released: a refused `parse` reads the text a second
+time by the library's own scan, where `java.util.Base64` refuses it, and gives the reason and the
+index every other port gives. `tryParse` and `isValid` do not run that read, and there is no extra
+method.
 
 Of the third point, that the hub withdraws the difference, the owner said nothing in words. The
-difference is withdrawn here because, by the ruling, no refusal a caller is given lacks its reason
-and its index: the entry of `differences.md` and the allowance of the cases' README go, and every
-port is held to each case's reason and index. That is this hub's reading of what the ruling leaves,
-and awaits the owner. No case's answer rests on it, and the `long-texts` family asks it.
+difference is withdrawn here because no refusal a caller is given lacks its reason and its index:
+the entry of `differences.md` and the allowance of the cases' README go, and every port is held to
+each case's reason and index. That is this hub's reading of what the rulings leave, and awaits the
+owner. No case's answer rests on it, and the `long-texts` family asks it. The Java's reader on its
+`main` takes no allowance.
 
 What awaits a ruling, as the issue proposes it:
 
 - Its second point: `DECODER` stays a member of the enum and is no longer given, since removing a
   member breaks a caller's switch. `BytesRefusal.decoder` stays, is no longer called, and its
-  documentation says so. Recommended.
+  documentation says so. Recommended. The Java's `main` does so: `BytesRefusal.of` and
+  `BytesRefusal.throwing()` still answer a call of `decoder` as `DECODER` at -1, and no read calls
+  it.
 - Its fourth point, the version: the Java's change alone could be a patch of the Java; withdrawing
   the allowance changes what the suite holds every port to, and the hub says whether that is a
   minor version. Recommended: released with the option of #55, if that is ruled, as a minor version
@@ -154,9 +174,9 @@ issue proposes it, each recommended but the last:
    where that `count` lives. Today `count` is the encoding's, `BytesEncoding.count(text, from, to)`
    in the Java, and no parser has one. So either the encoding's stays strict and the parser gains a
    `count` that answers under its option, or the encoding's is the one, and answers as today. No
-   case asks `count`. The Java's branch `feat/missing-padding-and-index` does the first: the
-   encoding's `count` stays strict, and `BytesParser.count(text, from, to)` counts a text short of
-   its padding as its padded quantum, `TQ` and `TQ=` as `TQ==`.
+   case asks `count`. The Java's `main` does the first, not released: the encoding's `count` stays
+   strict, and `BytesParser.count(text, from, to)`, of octets too, counts a text short of its
+   padding as its padded quantum, `TQ` and `TQ=` as `TQ==`.
 6. Base32: not recommended now, since RFC 9651 and RFC 7515 need base64 and base64url alone.
 
 The issue says nothing of a parser of base32 or base16 given the option, and the TypeScript's
@@ -165,7 +185,7 @@ part on it. The hub has no option that applies to one encoding and not another, 
 rule for options that admit nothing: **a parser of base32 or base16 is not made with the option
 set**, and the case is `{"options": true}`; with it `false`, one is made as without it, since a host
 whose options are one type cannot tell `false` from unset. That is this hub's choice, and awaits a
-ruling; the README's last row of The choices names its cases. The Java's branch does the same: its
+ruling; the README's last row of The choices names its cases. The Java's `main` does the same: its
 `build()` throws `IllegalArgumentException` where `allowMissingPadding` is set for base32 or base16,
 and builds the parser where it is false.
 
@@ -192,7 +212,8 @@ since, and the run was not repeated.
 **A port that reads by its host's decoder refuses by its own scan**, as the Python does. It judges
 the size and the options, hands the text over, and where the host refuses, it scans the text for the
 reason and the index. So it gives the suite's answer for every text, and takes no allowance for a
-host's decoder: none of the three has a `DECODER`.
+host's decoder: none of the three has a `DECODER`. The Java's `main`, not released, scans the same
+way where `java.util.Base64` refuses a text, in a `parse` (ltr8-io/ltr8-bytes#54).
 
 - The Python reads base64, base64url and base16 by `binascii`, and base32 by `int`, with a check of
   its own where the host takes more than the encoding has. It writes by the host.
