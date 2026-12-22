@@ -9,8 +9,10 @@ version.
 The entry points are those the case format names, so that a port's reader asks each case through
 every one its port has.
 
-The names are those of 1.0.0, which every port has released. What goes with the names of the Python,
-the Go and the Rust is below, under Beside the names.
+The names are those of 1.0.0, which every port has released, but for one row: the option of
+missing padding, which no port has released and which awaits a ruling (What is ruled, and what
+awaits a ruling). What goes with the names of the Python, the Go and the Rust is below, under Beside
+the names.
 
 ## The encodings
 
@@ -52,6 +54,7 @@ the extended hex alphabet of section 7, `base32hex`, is not read.
 | The parser of an encoding with no option       | `BytesParser.BASE64` and three more, each a `BytesParser<byte[]>` | `bytesParser(encoding)`                                   | `BytesParser(encoding)` | `NewParser(encoding, ParserOptions{})`, and an `error` | `BytesParser::new(encoding)` |
 | Its reads                                      | `parse` → `T`, `tryParse` → `Optional<T>`, `isValid`, each of the forms above, and `parse(text, from, to, destination, offset)`, of octets too | `parse`, `tryParse`, `isValid`, `refusal`                 | `parser.parse`, `parser.try_parse`, `parser.is_valid`, each with `pos` and `endpos` | `parser.Parse`, `parser.Valid` | `parser.parse`, `parser.is_valid` |
 | The option octets break, if any                | `parser.violation(octets)` → `Optional<Constraint>`             | `parser.violation(octets)` → a string or `undefined`      | `parser.violation(octets)`, a string or `None` | `parser.Violation(octets)`, a `Constraint` and whether there is one | `parser.violation(octets)`, an `Option<Constraint>` |
+| Base64 and base64url whose last quantum's padding is absent or short, off where unset: proposed in ltr8-io/ltr8-bytes#55 | `allowMissingPadding` on the builder, being written | to come: `allowMissingPadding` in the options | to come: `allow_missing_padding` | to come: `AllowMissingPadding`, a field of `ParserOptions` | to come: `allow_missing_padding` |
 | What it was made of                            | `encoding()`, `length()`, `minLength()`, `maxLength()`          | `parser.encoding`, `parser.options`, frozen               | `parser.encoding`, `parser.length`, `parser.min_length`, `parser.max_length` | | |
 | Options that admit nothing make no parser      | `IllegalArgumentException` from `build()`                       | `RangeError` from `bytesParser`, of the first reason      | `ValueError`, or `TypeError` for a wrong type | the `error` of `NewParser` | `BuildError` from `build()` |
 | Why options admit nothing                      | the message of that exception                                   | `bytesOptionViolations(options)` → every reason, in order: a `BytesOptionViolation`, whose `rule` is a `BytesOptionRule` | the message of that exception | the message of that `error` | the message of that `BuildError` |
@@ -70,9 +73,12 @@ the extended hex alphabet of section 7, `base32hex`, is not read.
 | The three options                        | `MIN_LENGTH`, `MAX_LENGTH`, `LENGTH`                      | the same three, as strings                    | the same three, as strings | `ConstraintMinLength`, `ConstraintMaxLength`, `ConstraintLength`, whose text is the field's name: `MinLength` | `MinLength`, `MaxLength`, `Length` |
 | A refusal answered without raising       | `BytesRefusal<T>`: `syntax`, `decoder` and `constraint`, each required, `constraint` handed the figure as `bound`; `BytesRefusal.of(syntax, constraint)` takes two functions for the three methods, and its `decoder` is its `syntax` given `DECODER` at index -1; `throwing()` raises as `parse` does | `BytesRefusal`: a `BytesSyntaxRefusal` or a `BytesConstraintRefusal`; the constraint refusal's `bound?` is the same, and an `index?` is absent where a refusal names no place | | | |
 
-The reason and the index are the same in every port, but for `DECODER`, the Java's difference
-[`differences.md`](differences.md) lists. The message is each port's own, and holds nothing of the
-text, as no field or cause of a refusal does (the contract's Judging a case).
+The reason and the index are the same in every port, and the suite holds each port to them. The
+Java's `DECODER` is the reason its 1.0.0 gives, with no index, for a long base64 text that
+`java.util.Base64` refuses, which the suite does not allow ([`differences.md`](differences.md)). A
+refusal under `allow_missing_padding` is a syntax refusal, of the four reasons, and the option names
+no constraint. The message is each port's own, and holds nothing of the text, as no field or cause
+of a refusal does (the contract's Judging a case).
 
 Either refusal is a `BytesParserError`, a `ValueError`, in the Python. In the Go each is a type of
 its own, a pointer that `errors.As` finds, and each is a `ParserError`, an interface the two alone
@@ -80,6 +86,91 @@ implement. In the Rust the two are the members of one enum, `BytesParserError`. 
 `BytesParserError`, `Reason` and `Constraint` are `#[non_exhaustive]` there, so a `match` on one has
 an arm for the rest. A later version may add a kind of refusal, as it may a reason, so a caller of
 the Python, the Go or the Rust keeps a default arm.
+
+## What is ruled, and what awaits a ruling
+
+Two issues change the surface: ltr8-io/ltr8-bytes#54, the index of a refusal that a port's host's
+decoder gives none for, and ltr8-io/ltr8-bytes#55, the option `allow_missing_padding`. The suite
+holds the cases of both, and marks each case whose answer rests on a point not ruled
+([`../conformance/cases/README.md`](../conformance/cases/README.md), The choices).
+
+**ltr8-io/ltr8-bytes#54.** The owner, 2026-12-22: "I think the answer is for the library to provide
+a path to get the index which would run a potentially slower read over the data. It isn't giving
+the index because it doesn't get it." Then, of the two options the issue's comment set out for who
+runs that read: "yes.. take the second option for getting the index.. runs only when the caller
+asks." So it is ruled that the library provides a path to get the index, by a potentially slower
+read over the data, which runs only when the caller asks. This hub reads the ruling further, and
+that reading awaits the owner: the reason comes by the same read, and "when the caller asks" is a
+read that raises a refusal or answers one without raising, and not one that answers only whether.
+
+That is the issue's first point narrowed. As the issue wrote it, the Java scans the text wherever
+`java.util.Base64` refuses it, which is wider than the ruling, and is not ruled.
+
+Of the third point, that the hub withdraws the difference, the owner said nothing in words. The
+difference is withdrawn here because, by the ruling, no refusal a caller is given lacks its reason
+and its index: the entry of `differences.md` and the allowance of the cases' README go, and every
+port is held to each case's reason and index. That is this hub's reading of what the ruling leaves,
+and awaits the owner. No case's answer rests on it, and the `long-texts` family asks it.
+
+What awaits a ruling, as the issue proposes it:
+
+- Its second point: `DECODER` stays a member of the enum and is no longer given, since removing a
+  member breaks a caller's switch. `BytesRefusal.decoder` stays, is no longer called, and its
+  documentation says so. Recommended.
+- Its fourth point, the version: the Java's change alone could be a patch of the Java; withdrawing
+  the allowance changes what the suite holds every port to, and the hub says whether that is a
+  minor version. Recommended: released with the option of #55, if that is ruled, as a minor version
+  in every port together.
+
+**ltr8-io/ltr8-bytes#55.** The owner, 2026-12-22: "So its also a question of providing lenient
+options to parsers." And of the family's options: "I accept the allow_ vs refuse_ naming. I also
+agree they become syntax refusals." The option itself is not ruled. What awaits a ruling, as the
+issue proposes it, each recommended but the last:
+
+1. `allow_missing_padding`, an option of the parser of base64 and base64url, off unless set. Under
+   it the last quantum's padding may be absent, or short of what completes it: `TQ` and `TQ=` read
+   as `TQ==` does, `TWE` as `TWE=`. Off, every text is read as today.
+2. What stays refused under it: a last quantum of one character, which holds no octet, with or
+   without `=`; more `=` than complete the quantum; a `=` that begins a quantum or follows its first
+   character, and a character after the padding, as today; the alphabets, as today; bits beyond the
+   last octet read, as `choice-trailing-bits` has them today.
+3. The reasons: none is added. Off, `TWE` is refused for `LENGTH`, with no index, as today. On,
+   `LENGTH` refuses a text whose last quantum is one character with no `=`, and `PADDING` and
+   `TRAILING` keep their places. The family's rule asks of such an option a syntax refusal with "a
+   reason and an index"; `LENGTH` names no position in any port, by this hub's design, and keeps its
+   absent index. That absent index awaits a ruling of its own.
+4. The order of judgement: the length is judged first today, as a whole number of quanta; under the
+   option it is judged as a length of 4n, 4n + 2 or 4n + 3 characters before the padding, and the
+   padding after it. **The point's words and its table conflict.** Read as judging first the
+   length of the characters before the padding, the words refuse `TWFuT=` for `LENGTH`, where the
+   table refuses it for `PADDING` at 5. Read as judging the whole length first, as RFC 7515
+   appendix C does, they refuse `TQ===` and `TWE==` for `LENGTH`, where the table refuses each for
+   `TRAILING` at 4. The suite follows the table, which contradicts the words at `TWFuT=`: a text of
+   4n + 1 characters is refused for its length where it does not end in `=`, and is otherwise read
+   on. That awaits a ruling. The README's row for this point names every case whose answer differs
+   under either of those readings, or with the length judged after the scan from the left.
+5. `length`, `min_length` and `max_length` count the octets the text decodes to, from its size, as
+   today; `count` answers under the parser's option. What is undecided, and awaits a ruling, is
+   where that `count` lives. Today `count` is the encoding's, `BytesEncoding.count(text, from, to)`
+   in the Java, and no parser has one. So either the encoding's stays strict and the parser gains a
+   `count` that answers under its option, or the encoding's is the one, and answers as today. No
+   case asks `count`. The Java's branch `feat/missing-padding-and-index` does the first: the
+   encoding's `count` stays strict, and `BytesParser.count(text, from, to)` counts a text short of
+   its padding as its padded quantum, `TQ` and `TQ=` as `TQ==`.
+6. Base32: not recommended now, since RFC 9651 and RFC 7515 need base64 and base64url alone.
+
+The issue says nothing of a parser of base32 or base16 given the option, and the TypeScript's
+options object and the Go's `ParserOptions` are one type for the four encodings, so the ports could
+part on it. The hub has no option that applies to one encoding and not another, so it follows its
+rule for options that admit nothing: **a parser of base32 or base16 is not made with the option
+set**, and the case is `{"options": true}`; with it `false`, one is made as without it, since a host
+whose options are one type cannot tell `false` from unset. That is this hub's choice, and awaits a
+ruling; the README's last row of The choices names its cases. The Java's branch does the same: its
+`build()` throws `IllegalArgumentException` where `allowMissingPadding` is set for base32 or base16,
+and builds the parser where it is false.
+
+A new option is a minor version, released in every port together, by the family's rule. No version
+is set for either issue.
 
 ## What the host answers
 

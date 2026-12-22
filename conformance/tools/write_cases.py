@@ -22,7 +22,9 @@ from __future__ import annotations
 
 import base64
 import binascii
+import itertools
 import random
+import re
 import sys
 from pathlib import Path
 
@@ -49,6 +51,13 @@ BITS = {"base64": 6, "base64url": 6, "base32": 5, "base16": 4}
 PADS = {"base64": 2, "base64url": 2, "base32": 6, "base16": 0}
 # The octets base32's final quantum lacks, by the length of the run of padding that ends it.
 BASE32_SHORTFALL = {0: 0, 1: 1, 3: 2, 4: 3, 6: 4}
+PAD = ord("=")
+# The option of ltr8-io/ltr8-bytes#55, proposed and not ruled, and the formats that take it.
+OPTION = "allow_missing_padding"
+UNPADDED = ("base64", "base64url")
+# The lengths about which a port hands base64 to its host's decoder: the Java's, 24 characters of a
+# text and 64 octets (ltr8-io/ltr8-bytes#54). No other port has one that a case can reach.
+THRESHOLDS = (24, 64)
 
 # Characters beyond ASCII the suite reads in a text, each a kind a scanner could mistake: a Latin-1
 # letter, a control, a separator, a byte order mark, a fullwidth digit and letter, the replacement
@@ -60,11 +69,17 @@ BEYOND_ASCII = [0x80, 0xA0, 0xE9, 0x100, 0x2028, 0x3000, 0xFEFF, 0xFF10, 0xFF21,
 # The rules the README states, as a scan.
 
 
-def scan(fmt: str, units: list[int], characters: int):
+def scan(fmt: str, units: list[int], characters: int, allow: bool = False):
     """The answer the README's rules give a text of ``units``: ``("accepted", octets)`` or
     ``("refused", reason, index)``, the index None where the reason names none. ``units`` are the
     text's code points, or its octets where those are no UTF-8, and ``characters`` is its length,
-    each well-formed character and each maximal subpart of an ill-formed sequence one."""
+    each well-formed character and each maximal subpart of an ill-formed sequence one. ``allow``
+    reads base64 or base64url under ``allow_missing_padding``: a text of 4n + 1 characters that
+    does not end in ``=`` is refused for its length, and the quantum a text ends within is whole."""
+    if allow:
+        if characters % 4 == 1 and units[-1] != PAD:
+            return ("refused", "LENGTH", None)
+        return scan_base64(fmt, units, allow=True)
     if characters % QUANTUM[fmt]:
         return ("refused", "LENGTH", None)
     if fmt in ("base64", "base64url"):
@@ -83,7 +98,10 @@ def value_of(fmt: str, c: int) -> int:
     return ALPHABET[fmt].find(ch) if ch in ALPHABET[fmt] else -1
 
 
-def scan_base64(fmt: str, units: list[int]):
+def scan_base64(fmt: str, units: list[int], allow: bool = False):
+    """From the left. Under ``allow`` a single ``=`` after two characters may end the text, and a
+    text may end within a quantum; one that ends after a single character of one is refused for
+    its length, which the length judged first has done wherever it does not end in ``=``."""
     out = bytearray()
     bits = held = 0
     for i, c in enumerate(units):
@@ -95,18 +113,66 @@ def scan_base64(fmt: str, units: list[int]):
                 out += bytes([bits >> 16 & 0xFF, bits >> 8 & 0xFF, bits & 0xFF])
                 bits = held = 0
             continue
-        if c != ord("="):
+        if c != PAD:
             return ("refused", "CHARACTER", i)
         if held == 3:
             end = i + 1
             out += bytes([bits >> 10 & 0xFF, bits >> 2 & 0xFF])
-        elif held == 2 and units[i + 1] == ord("="):
+        elif held == 2 and units[i + 1 : i + 2] == [PAD]:
             end = i + 2
+            out += bytes([bits >> 4 & 0xFF])
+        elif held == 2 and allow and i + 1 == len(units):
+            end = i + 1
             out += bytes([bits >> 4 & 0xFF])
         else:
             return ("refused", "PADDING", i)
         return ("accepted", bytes(out)) if end == len(units) else ("refused", "TRAILING", end)
+    if held and not allow:
+        raise SystemExit(f"{fmt}: a text the strict scan was given of no whole number of quanta")
+    if held == 1:
+        return ("refused", "LENGTH", None)
+    if held == 3:
+        out += bytes([bits >> 10 & 0xFF, bits >> 2 & 0xFF])
+    elif held == 2:
+        out += bytes([bits >> 4 & 0xFF])
     return ("accepted", bytes(out))
+
+
+def scan_length_last(fmt: str, units: list[int], characters: int):
+    """The other order #55 could have ruled: from the left first, and the length only where the
+    scan ends after a single character of a quantum."""
+    del characters
+    return scan_base64(fmt, units, allow=True)
+
+
+def scan_length_before_run(fmt: str, units: list[int], characters: int):
+    """The other reading of #55's fourth point: the length judged first is that of the characters
+    before the run of ``=`` that ends the text, so that ``TWFuT=`` is refused for its length."""
+    run = 0
+    while run < len(units) and units[-1 - run] == PAD:
+        run += 1
+    if (characters - run) % 4 == 1:
+        return ("refused", "LENGTH", None)
+    return scan(fmt, units, characters, allow=True)
+
+
+def scan_length_whole(fmt: str, units: list[int], characters: int):
+    """A third reading of #55's fourth point, RFC 7515 appendix C's: every text of 4n + 1
+    characters is refused for its length, judged first and by itself, ``TQ===`` among them."""
+    if characters % 4 == 1:
+        return ("refused", "LENGTH", None)
+    return scan(fmt, units, characters, allow=True)
+
+
+# Each alphabet's two characters that the other has in their place.
+OTHER = {"base64": {ord("-"): ord("+"), ord("_"): ord("/")},
+         "base64url": {ord("+"): ord("-"), ord("/"): ord("_")}}  # fmt: skip
+
+
+def scan_other_alphabet(fmt: str, units: list[int], characters: int):
+    """The other reading of the alphabets under #55's option: the other alphabet's two characters
+    read as this one's."""
+    return scan(fmt, [OTHER[fmt].get(c, c) for c in units], characters, allow=True)
 
 
 def scan_base32(units: list[int]):
@@ -173,6 +239,16 @@ def independent(fmt: str, text: str | bytes) -> bytes | None:
         return None
 
 
+def independent_unpadded(fmt: str, text: str | bytes, characters: int) -> bytes | None:
+    """The verdict and the octets under ``allow_missing_padding`` as RFC 7515 appendix C reads a
+    text: ``=`` added at its end to make a whole number of quanta, and the text read by Python's
+    codecs. One of 4n + 1 characters that does not end in ``=`` is malformed there."""
+    pad = "=" if isinstance(text, str) else b"="
+    if characters % 4 == 1 and not text.endswith(pad):
+        return None
+    return independent(fmt, text + pad * (-characters % 4))
+
+
 def encoded(fmt: str, octets: bytes) -> str:
     if fmt == "base64":
         return base64.b64encode(octets).decode("ascii")
@@ -216,8 +292,19 @@ class Writer:
             characters = len(units)
         if not builds(options or {}):
             raise SystemExit(f"{options}: a text read under options that make no parser")
-        answer = scan(fmt, units, characters)
-        verdict = independent(fmt, whole)
+        allow = (options or {}).get(OPTION, False)
+        if allow and fmt not in UNPADDED:
+            raise SystemExit(f"{fmt}: {OPTION} set is an option of base64 and base64url alone")
+        answer = scan(fmt, units, characters, allow)
+        if allow:
+            verdict = independent_unpadded(fmt, whole, characters)
+            # The reason and the index again, of the text that `=` added at its end makes whole.
+            pads = -characters % 4
+            again = scan(fmt, units + [PAD] * pads, characters + pads)
+            if answer[1] != "LENGTH" and answer != again:
+                raise SystemExit(f"{fmt} {text!r}: the scan answers {answer}, padded {again}")
+        else:
+            verdict = independent(fmt, whole)
         octets = answer[1] if answer[0] == "accepted" else None
         if (verdict is None) != (octets is None) or (octets is not None and verdict != octets):
             raise SystemExit(
@@ -305,6 +392,8 @@ def families() -> tuple[list[lc.Family], list[lc.Family]]:
     length_limit(w)
     host_decoders(w)
     no_utf8(w)
+    long_texts(w)
+    missing_padding(w)
     return w.families, []
 
 
@@ -811,6 +900,405 @@ def length_limit(w: Writer) -> None:
             for opts in [{"max_length": 5}, {"max_length": held - 1}, {"min_length": held + 1},
                          {"length": held - 1}, {"length": held + 1}, {"length": held}]:  # fmt: skip
                 add("long", text, opts)
+
+
+# ltr8-io/ltr8-bytes#54: the reason and the index of a text a port may hand to its host's decoder.
+
+LONG = (20, 24, 28, 60, 64, 68)
+
+
+def long_texts(w: Writer) -> None:
+    family = "long-texts"
+    cases = w.family(
+        family,
+        "Base64 and base64url texts of whole quanta, of 20, 24, 28, 60, 64 and 68 characters:"
+        " accepted, and refused for a character outside the alphabet, for misplaced padding and"
+        " for a character after the padding, in the first quantum, inside and in the last; and as"
+        " many octets that are no UTF-8, refused in the same places.",
+    )
+    for fmt in UNPADDED:
+        foreign = {"base64": "-", "base64url": "+"}[fmt]
+        for n in LONG:
+            whole = "TWFu" * (n // 4)
+            mid = 4 * (n // 8)  # the start of a quantum inside the text
+
+            def put(at: int, part, base=whole) -> str | bytes:
+                return base[:at] + part + base[at + len(part) :]
+
+            texts = [whole, put(0, "!"), put(mid + 1, "!"), put(n - 1, "!"), put(n - 1, foreign),
+                     put(mid + 2, "\u00e9"), put(0, "="), put(1, "="), put(mid, "="),
+                     put(mid, "TQ=A"), put(n - 4, "="), put(n - 3, "="), put(n - 2, "="),
+                     put(0, "TQ=="), put(mid, "TWE="), put(n - 8, "TQ=="), put(n - 8, "TQ===")]  # fmt: skip
+            for text in texts:
+                w.read(cases, family, f"{fmt}.text-{n}", fmt, text)
+            octets = whole.encode("ascii")
+            last = put(n - 1, b"\xbf", octets)
+            for text in [put(0, b"\xbf", octets), put(mid + 1, b"\xbf", octets), last,
+                         put(n - 1, b"\xff", octets), put(0, b"=", last), put(mid, b"=", last),
+                         put(n - 4, b"=", last), put(0, b"TQ==", last), put(mid, b"TWE=", last),
+                         put(n - 8, b"TQ==", last)]:  # fmt: skip
+                w.read(cases, family, f"{fmt}.octets-{n}", fmt, text)
+    long_texts_complete(cases)
+
+
+def where(reason: str, index: int, n: int) -> str:
+    """Where a refusal of a text of ``n`` characters stands: in its first quantum, or for a
+    character after the padding at the first place one can be; in its last; or inside."""
+    if index < 4 or (reason == "TRAILING" and index == 4):
+        return "first"
+    return "last" if index >= n - 4 else "inside"
+
+
+def long_texts_complete(cases: list[dict]) -> None:
+    """Stops the writer unless each format has, at each length, a text accepted, and a refusal for
+    each reason a long text can have, first, inside and last, as text and as octets."""
+    found = set()
+    for case in cases:
+        _, characters = subject(case)
+        kind = "octets" if "octets" in case else "text"
+        refused = case.get("refused", {})
+        if "accepted" in case:
+            found.add((case["format"], characters, kind, "accepted", ""))
+        elif "index" in refused:
+            place = where(refused["reason"], refused["index"], characters)
+            found.add((case["format"], characters, kind, refused["reason"], place))
+    places = ("first", "inside", "last")
+    wanted = {(fmt, n, "text", "accepted", "") for fmt in UNPADDED for n in LONG}
+    for fmt, n, reason, place in itertools.product(
+        UNPADDED, LONG, ("CHARACTER", "PADDING", "TRAILING"), places
+    ):
+        wanted.add((fmt, n, "text", reason, place))
+        wanted.add((fmt, n, "octets", reason, place))
+    if any(t - 4 not in LONG or t not in LONG for t in THRESHOLDS):
+        raise SystemExit("long-texts: a threshold without a length just under it and at it")
+    missing = sorted(wanted - found, key=str)
+    if missing:
+        raise SystemExit(f"long-texts: no case of {missing[:5]}")
+
+
+# ltr8-io/ltr8-bytes#55: allow_missing_padding, proposed and not ruled. Each text is read twice,
+# in two families with the same ids: with no option, as RFC 4648 reads it, and with the option set.
+
+# The table of #55, with the answer it proposes under the option.
+ISSUE = [("TWE", "4d61"), ("TQ", "4d"), ("TQ=", "4d"), ("T", ("LENGTH", None)),
+         ("TWFuT", ("LENGTH", None)), ("TWFuT=", ("PADDING", 5)), ("TQ===", ("TRAILING", 4)),
+         ("TWE==", ("TRAILING", 4)), ("aGVsbG8", "68656c6c6f"),
+         ("uuueGVsbG8=", base64.b64decode("uuueGVsbG8==").hex())]  # fmt: skip
+# RFC 7515 appendix C's example, and the header, the payload and the signature of its appendix
+# A.1; RFC 9651 section 3.3.5's example, and the same with its padding left off.
+RFC_TEXTS = ["A-z_4ME", "A+z/4ME", "eyJ0eXAiOiJKV1QiLA0KICJhbGciOiJIUzI1NiJ9",
+             "eyJpc3MiOiJqb2UiLA0KICJleHAiOjEzMDA4MTkzODAsDQogImh0dHA6Ly9leGFtcGxlLmNvbS9pc19yb290Ijp0cnVlfQ",
+             "dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk",
+             "cHJldGVuZCB0aGlzIGlzIGJpbmFyeSBjb250ZW50Lg==", "cHJldGVuZCB0aGlzIGlzIGJpbmFyeSBjb250ZW50Lg"]  # fmt: skip
+
+
+def missing_padding(w: Writer) -> None:
+    plain = w.family(
+        "missing-padding",
+        "Base64 and base64url texts read with no option: a last quantum of each length with each"
+        " number of padding characters to three, after whole quanta to either side of 24 and 64"
+        " characters; more padding; a quantum and more after it; characters outside the alphabet"
+        " in each place; the options of length; the table of ltr8-io/ltr8-bytes#55 and texts of"
+        " RFC 7515 and RFC 9651; and octets that are no UTF-8.",
+    )
+    chosen = w.family(
+        "choice-missing-padding",
+        "The texts of missing-padding read with allow_missing_padding set, each under the id it"
+        " has there; those of the table of ltr8-io/ltr8-bytes#55 with the option false; and base32"
+        " and base16 with it set, which make no parser, and false.",
+    )
+    for fmt in UNPADDED:
+        foreign = {"base64": "-_", "base64url": "+/"}[fmt]
+
+        def both(group: str, text, options: dict | None = None, fmt: str = fmt) -> None:
+            w.read(plain, "missing-padding", f"{fmt}.{group}", fmt, text, options)
+            set_ = {**(options or {}), OPTION: True}
+            w.read(chosen, "choice-missing-padding", f"{fmt}.{group}", fmt, text, set_)
+
+        # The last quantum: no character to four and no `=` to three, and the two the option
+        # admits with bits beyond the last octet set, after whole quanta short of 24 and of 64
+        # characters and past each.
+        shapes = [(data, pads) for data in ("", "T", "TQ", "TWE", "TWFu") for pads in range(4)]
+        shapes += [("TR", 0), ("TR", 1), ("TR", 2), ("TWF", 0), ("TWF", 1)]
+        for quanta in (0, 5, 6, 15, 16):
+            for data, pads in shapes:
+                both("last", "TWFu" * quanta + data + "=" * pads)
+        # More `=` than any quantum takes.
+        for data in ("", "T", "TQ", "TWE", "TWFu"):
+            for pads in (4, 5, 6):
+                both("runs", "TWFu" + data + "=" * pads)
+        # A quantum, short or padded, and more after it.
+        for head in ("T", "T=", "TQ", "TQ=", "TQ==", "TWE", "TWE=", "="):
+            for tail in ("T", "TQ", "TQ=", "TWE", "TWFu", "="):
+                both("within", head + tail)
+        # A character outside the alphabet in every place, put in and put in place of one.
+        for base in ("TWFuTQ", "TWFuTWE=", "TWFuT"):
+            for at in range(len(base) + 1):
+                both("character", base[:at] + "$" + base[at:])
+            for at in range(len(base)):
+                both("character", base[:at] + "$" + base[at + 1 :])
+        # The other alphabet's two, a space, a line feed and one beyond ASCII: in a quantum before
+        # the last, in place of the last character of the data, before the padding, and at the end.
+        for base in ("TWFuTQ", "TWFuTWE="):
+            data = len(base.rstrip("="))
+            for c in foreign + " \n\u00e9":
+                texts = [base[:1] + c + base[2:], base[: data - 1] + c + base[data:],
+                         base[:data] + c + base[data:], base + c]  # fmt: skip
+                for text in dict.fromkeys(texts):
+                    both("other", text)
+        # About the lengths from which a port may hand a text to its host's decoder.
+        for quanta in (5, 6, 15, 16):
+            for tail in ("TQ", "TQ=", "TWE"):
+                text = "TWFu" * quanta + tail
+                mid = 4 * (quanta // 2)
+                for item in [text, "$" + text[1:], text[: mid + 1] + "$" + text[mid + 2 :],
+                             text[:mid] + "=" + text[mid + 1 :], text[:mid] + "TQ==" + text[mid + 4 :],
+                             text[:-1] + "$", text + "=="]:  # fmt: skip
+                    both("long", item)
+        # The options of length, which count the octets from the text's size, at each bound.
+        for text in ("", "TQ", "TQ=", "TWE", "TWFuTWE", "T", "TWFuT", "TQ===", "TWFuT=", "TW$",
+                     "$WFuT", "TWFu" * 6 + "TQ", "TWFu" * 16 + "TWE"):  # fmt: skip
+            held = counted(fmt, text)
+            sizes = [{"length": held}, {"length": held + 1}, {"min_length": held + 1},
+                     {"max_length": held}] + ([{"max_length": held - 1}] if held else [])  # fmt: skip
+            for opts in sizes:
+                both("sized", text, opts)
+        # #55's table, and the texts of RFC 7515 and RFC 9651.
+        for text, _ in ISSUE:
+            both("issue", text)
+        for text in RFC_TEXTS:
+            both("rfc", text)
+        # Octets that are no UTF-8, the length counted as the README counts them.
+        stem = b"TWFu"
+        for text in [b"TQ\xbf", b"TWE\xbf", b"T\xbf", b"\xbfQ", b"TWFu\xbf", b"TWFuT\xbf",
+                     b"TWFuT\xbf=", b"TQ=\xbf", b"TQ\xbf=", b"TWE=\xbf", b"TQ==\xbf", b"TQ\xe2\x82",
+                     b"TQ\xed\xa0\x80", b"\xc3", b"\xc3\xc3", b"\xc3\xc3\xc3", stem * 16 + b"TQ\xbf",
+                     stem * 16 + b"\xbfQ", stem * 15 + b"TWE\xff", stem * 16 + b"T\xbf="]:  # fmt: skip
+            both("octets", text)
+        # The option given as false reads as the option unset.
+        for text, _ in ISSUE:
+            w.read(chosen, "choice-missing-padding", f"{fmt}.off", fmt, text, {OPTION: False})
+    # A parser of base32 or base16 is not made with the option set, and is made with it false.
+    for fmt, texts in [("base32", ["", "MY======", "MY", "MZXW6YQ"]), ("base16", ["", "4d", "4"])]:
+        for opts in [{OPTION: True}, {OPTION: True, "max_length": 4}]:
+            case = {"id": w.next_id("choice-missing-padding", f"{fmt}.set"), "format": fmt}
+            chosen.append({**case, "options": opts, "refused": {"options": True}})
+        for text in texts:
+            w.read(chosen, "choice-missing-padding", f"{fmt}.off", fmt, text, {OPTION: False})
+    issue_answers(chosen)
+    missing_padding_complete(plain, chosen)
+
+
+def issue_answers(cases: list[dict]) -> None:
+    """Stops the writer where an answer of #55's table is not the one it proposes."""
+    by_text = {
+        (c["format"], c["input"]): c
+        for c in cases
+        if c["options"] == {OPTION: True} and "input" in c
+    }
+    for fmt in UNPADDED:
+        for text, proposed in ISSUE:
+            case = by_text[(fmt, text)]
+            if isinstance(proposed, str):
+                answer = case.get("accepted")
+            else:
+                answer = (case["refused"].get("reason"), case["refused"].get("index"))
+            if answer != proposed:
+                raise SystemExit(f"{fmt} {text!r}: {answer}, and #55 proposes {proposed}")
+
+
+def subject(case: dict) -> tuple[list[int], int]:
+    """A case's units, its code points or its octets, and its length in characters."""
+    if "octets" in case:
+        data = bytes.fromhex(case["octets"])
+        return list(data), len(data.decode("utf-8", "replace"))
+    units = lc.code_points(case["input"])
+    return units, len(units)
+
+
+def missing_padding_complete(plain: list[dict], chosen: list[dict]) -> None:
+    """Stops the writer unless the two families hold the same texts under the same ids, and the
+    option's cases hold every class the README names: each length of the last quantum with each
+    number of `=` below 24 characters, from 24 to 64 and past 64; the trailing bits of each
+    quantum the option admits, zero and not, in each of the three; a character outside the alphabet
+    before the last quantum, in it and after a `=`, in a text whose length is refused and in one
+    whose is not; the other alphabet's characters, a space, a line feed and beyond ASCII; each
+    reason and each constraint, and the reasons as octets; #55's table with the option false,
+    answered as with it unset; and of base32 and base16, the option set making no parser and
+    false making one."""
+    twins = {c["id"].split(".", 1)[1]: c for c in plain}
+    unset = {(c["format"], c["input"]): c for c in plain if ".issue." in c["id"]}
+    others = set()
+    for case in chosen:
+        name = case["id"].split(".", 1)[1]
+        if case["format"] not in UNPADDED:
+            refuses = case.get("refused") == {"options": True}
+            others.add((case["format"], case["options"][OPTION], refuses))
+            continue
+        if case["options"].get(OPTION) is False:
+            twin = unset.pop((case["format"], case["input"]), None)
+            if twin is None or {**twin, "id": case["id"], "options": case["options"]} != case:
+                raise SystemExit(f"{case['id']}: not answered as #55's text with the option unset")
+            continue
+        twin = twins.pop(name, None)
+        rest = {k: v for k, v in case["options"].items() if k != OPTION}
+        if twin is None or subject(twin) != subject(case) or twin.get("options", {}) != rest:
+            raise SystemExit(f"{case['id']}: no case of missing-padding of the same text")
+    if twins:
+        raise SystemExit(f"missing-padding: {sorted(twins)[:5]} not read with the option")
+    if unset:
+        raise SystemExit(f"choice-missing-padding: {sorted(unset)[:5]} not read with it false")
+    for fmt in ("base32", "base16"):
+        if not {(fmt, True, True), (fmt, False, False)} <= others:
+            raise SystemExit(f"choice-missing-padding: {fmt} with the option set or false missing")
+    found = set()
+    for case in chosen:
+        options = case["options"]
+        if not options.get(OPTION) or case["format"] not in UNPADDED:
+            continue
+        fmt = case["format"]
+        units, characters = subject(case)
+        refused = case.get("refused", {})
+        kind = refused.get("reason") or refused.get("constraint") or "accepted"
+        found.add((fmt, "answer", "octets" if "octets" in case else "text", kind))
+        run = 0
+        while run < len(units) and units[-1 - run] == PAD:
+            run += 1
+        body = units[: len(units) - run]
+        band = "short" if characters < 24 else "long" if characters < 64 else "longer"
+        if options == {OPTION: True} and all(value_of(fmt, c) >= 0 for c in body):
+            found.add((fmt, "shape", (characters - run) % 4, min(run, 4), band if run < 4 else ""))
+            if "accepted" in case:
+                zero = case["written"].rstrip("=") == lc.as_text(case["input"]).rstrip("=")
+                found.add((fmt, "bits", (characters - run) % 4, run, zero, band))
+        bad = [i for i, c in enumerate(units) if c != PAD and value_of(fmt, c) < 0]
+        if options == {OPTION: True} and bad:
+            i = bad[0]
+            last = 4 * ((len(body) - 1) // 4) if body else 0
+            place = "after" if PAD in units[:i] else "before" if i < last else "within"
+            found.add((fmt, "character", place, kind if kind == "LENGTH" else "found"))
+            for c in units:
+                if c > 0x7F:
+                    found.add((fmt, "other", "beyond-ascii"))
+                elif value_of(fmt, c) < 0 and c != PAD:
+                    found.add((fmt, "other", chr(c)))
+    wanted = set()
+    for fmt in UNPADDED:
+        bands = ("short", "long", "longer")
+        for rest, run, band in itertools.product(range(4), range(4), bands):
+            wanted.add((fmt, "shape", rest, run, band))
+        wanted |= {(fmt, "shape", rest, 4, "") for rest in range(4)}
+        for (rest, run), zero, band in itertools.product(
+            [(2, 0), (2, 1), (2, 2), (3, 0), (3, 1)], (True, False), bands
+        ):
+            wanted.add((fmt, "bits", rest, run, zero, band))
+        for place, kind in itertools.product(("before", "within", "after"), ("LENGTH", "found")):
+            wanted.add((fmt, "character", place, kind))
+        other = {"base64": "-_", "base64url": "+/"}[fmt]
+        wanted |= {(fmt, "other", c) for c in [*other, " ", "\n", "beyond-ascii"]}
+        kinds = ("accepted", "LENGTH", "CHARACTER", "PADDING", "TRAILING", *sorted(LENGTHS))
+        wanted |= {(fmt, "answer", "text", kind) for kind in kinds}
+        wanted |= {(fmt, "answer", "octets", kind) for kind in ("LENGTH", "CHARACTER", "PADDING")}
+    missing = sorted(wanted - found, key=str)
+    if missing:
+        raise SystemExit(f"choice-missing-padding: no case of {missing[:5]}")
+
+
+# The choices the README lists, and the cases resting on each: read the other way, the verdict,
+# the octets, the text written, or the reason and the index, differ.
+
+
+def judged(case: dict, reading) -> tuple:
+    """The answer a reading gives a case: the constraint its options break, or the reading's."""
+    units, characters = subject(case)
+    broken = constraint(case.get("options", {}), count(case["format"], units, characters))
+    if broken:
+        return ("refused", "constraint", broken)
+    return reading(case["format"], units, characters)
+
+
+def is_set(case: dict) -> bool:
+    return case.get("options", {}).get(OPTION) is True
+
+
+def reason_of(case: dict) -> str | None:
+    return case.get("refused", {}).get("reason")
+
+
+def rests_lower_case(case: dict) -> bool:
+    return (
+        case["format"] == "base16"
+        and "accepted" in case
+        and bool(re.search("[a-f]", case["written"]))
+    )
+
+
+def rests_trailing_bits(case: dict) -> bool:
+    if case["format"] == "base16" or "accepted" not in case:
+        return False
+    return lc.as_text(case["input"]).rstrip("=") != case["written"].rstrip("=")
+
+
+def rests_still_refused(case: dict) -> bool:
+    if not is_set(case) or case["format"] not in UNPADDED:
+        return False
+    if reason_of(case) in ("LENGTH", "PADDING", "TRAILING") or rests_trailing_bits(case):
+        return True
+    read = judged(case, lambda f, u, n: scan(f, u, n, allow=True))
+    return judged(case, scan_other_alphabet) != read
+
+
+def rests_reasons(case: dict) -> bool:
+    if "input" not in case and "octets" not in case:
+        return False
+    if is_set(case):
+        return reason_of(case) in ("LENGTH", "PADDING", "TRAILING")
+    if case["format"] not in UNPADDED or reason_of(case) != "LENGTH":
+        return False
+    # Refused for its length with the option off, and admitted with it on: the text the family's
+    # rule would refuse with a reason and an index, where #55 keeps LENGTH and no index.
+    units, characters = subject(case)
+    return scan(case["format"], units, characters, allow=True)[0] == "accepted"
+
+
+def rests_order(case: dict) -> bool:
+    if not is_set(case) or case["format"] not in UNPADDED:
+        return False
+    read = judged(case, lambda f, u, n: scan(f, u, n, allow=True))
+    others = (scan_length_last, scan_length_before_run, scan_length_whole)
+    return any(judged(case, other) != read for other in others)
+
+
+def rests_other_formats(case: dict) -> bool:
+    return OPTION in case.get("options", {}) and case["format"] not in UNPADDED
+
+
+def rests_lengths(case: dict) -> bool:
+    return is_set(case) and case["format"] in UNPADDED and bool(LENGTHS & case["options"].keys())
+
+
+LENGTHS = frozenset({"length", "min_length", "max_length"})
+# Each choice: its name, the cases resting on it, and its own family, whose cases it leaves out.
+CHOICES = {
+    "lower-case": (rests_lower_case, None),
+    "trailing-bits": (rests_trailing_bits, "choice-trailing-bits"),
+    "still-refused": (rests_still_refused, None),
+    "reasons": (rests_reasons, None),
+    "order": (rests_order, None),
+    "lengths": (rests_lengths, None),
+    "other-formats": (rests_other_formats, None),
+}
+
+
+def choices(suite: list[lc.Family]) -> dict[str, list[str]]:
+    """The ids of the cases resting on each choice the README lists, in the order of its rows."""
+    found: dict[str, list[str]] = {name: [] for name in CHOICES}
+    for family in suite:
+        for case in family.cases:
+            for name, (rests, own) in CHOICES.items():
+                if family.name != own and rests(case):
+                    found[name].append(case["id"])
+    return found
 
 
 if __name__ == "__main__":
