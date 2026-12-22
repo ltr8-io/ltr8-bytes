@@ -13,9 +13,16 @@ or more, whose length is right, to `java.util.Base64`, and refuses a text that d
 (ltr8-io/ltr8-bytes#54), so the Java at 1.0.0 fails the cases of such texts that are refused for a
 character, for padding or for a character after it, whose answer the other four ports give. The
 owner ruled on 2026-12-22 that the library provides a path to get the index, by a potentially
-slower read over the data, which runs only when the caller asks ([`surface.md`](surface.md), What is
-ruled, and what awaits a ruling). That the reason comes by the same read, and that no difference
-stays here, are this hub's reading of what the ruling leaves, and await the owner.
+slower read over the data, which runs only when the caller asks, and then, of the Java as built,
+"keep it as is. No extra method required." ([`surface.md`](surface.md), What is ruled, and what
+awaits a ruling).
+
+On the Java's `main`, not released, a `parse` of a text that `java.util.Base64` refuses reads the
+text a second time by the library's own scan, and gives the reason and the index every other port
+gives. `tryParse` and `isValid` do not run that read, and answer neither. `DECODER` and
+`BytesRefusal.decoder` are kept so that a caller's code compiles, and no read gives the one or calls
+the other. That no difference stays here is this hub's reading of what the rulings leave, and awaits
+the owner.
 
 ## Ones that change no answer
 
@@ -67,6 +74,8 @@ A port declares each capability of the suite it lacks, and skips the cases that 
 | Go         | `lone_surrogates`: its text is bytes, and a lone surrogate has none in UTF-8 |
 | Rust       | `lone_surrogates`: its text is UTF-8 or bytes, and neither holds one |
 
-No port's reader has read a commit of the suite that marks `allow_missing_padding`, and no released
-port has the option. A port whose parser has no such option declares that it lacks the capability
-when its reader reads such a commit, and skips those cases; it never asks one without the option.
+No released port has the option `allow_missing_padding`. The Java's `main` has it, and its reader
+there reads this hub's commit `05ba441`, which marks the capability, and asks every case of it. The
+other four read the suite at `v1.0.0`, which marks none. A port whose parser has no such option
+declares that it lacks the capability when its reader reads such a commit, and skips those cases;
+it never asks one without the option.
