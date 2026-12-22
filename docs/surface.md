@@ -98,9 +98,10 @@ holds the cases of both, and marks each case whose answer rests on a point not r
 a path to get the index which would run a potentially slower read over the data. It isn't giving
 the index because it doesn't get it." Then, of the two options the issue's comment set out for who
 runs that read: "yes.. take the second option for getting the index.. runs only when the caller
-asks." So it is ruled that the reason and the index come from a second, slower read, which runs
-only where a caller asks for them. As this surface stands, that is a read that raises a refusal, or
-answers one without raising; a read that answers whether, or nothing, gives neither.
+asks." So it is ruled that the library provides a path to get the index, by a potentially slower
+read over the data, which runs only when the caller asks. This hub reads the ruling further, and
+that reading awaits the owner: the reason comes by the same read, and "when the caller asks" is a
+read that raises a refusal or answers one without raising, and not one that answers only whether.
 
 That is the issue's first point narrowed. As the issue wrote it, the Java scans the text wherever
 `java.util.Base64` refuses it, which is wider than the ruling, and is not ruled.
