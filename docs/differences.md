@@ -4,20 +4,15 @@ A difference between two ports is a defect in one of them unless it is listed he
 what differs, why, and whether it changes an answer: one that does has a rule in the conformance
 suite, named in the entry, so that the suite expects it and nothing else.
 
-One of them changes an answer: the Java's `DECODER`.
-
 ## Ones that change an answer
 
-- **The Java port refuses a long base64 text as its host's decoder does.** For speed, it hands a
-  base64 or base64url text of 24 characters or more that its options admit and whose length is
-  right, held in a `String`, a `StringBuilder` or an array of octets, to `java.util.Base64`, and
-  refuses a text that decoder refuses with the reason `DECODER`, which names no position, in place
-  of the reason and the index a case states. In an array of octets it is a text of 64 octets or more
-  as well, whose octets are a whole number of quanta as its characters are. Of the cases of octets,
-  those are `no-utf8.base64.long.5`, `.6`, `.7` and `.9`, and the same four of base64url. The
-  verdict is the case's, and every entry point that scans the text itself, a `CharBuffer`'s among
-  them, gives the case's reason and index. The rule is the suite's allowance for a host's decoder,
-  in [`conformance/cases/README.md`](../conformance/cases/README.md), The reasons.
+None. The suite at `v1.0.0` allowed one, the Java's `DECODER`: its 1.0.0 hands a base64 or
+base64url text of 24 characters or more, held in a `String` or a `StringBuilder`, or of 64 octets
+or more, whose length is right, to `java.util.Base64`, and refuses a text that decoder refuses for
+`DECODER`, with no index. The suite holds every port to each case's reason and index
+(ltr8-io/ltr8-bytes#54), so the Java at 1.0.0 fails the cases of such texts that are refused for a
+character, for padding or for a character after it, whose answer the other four ports give. The
+issue proposes that the Java scans such a text again for the reason and the index.
 
 ## Ones that change no answer
 
@@ -68,3 +63,7 @@ A port declares each capability of the suite it lacks, and skips the cases that 
 | Python     | `octets`: its reads take a `str`, and bytes are a `TypeError` |
 | Go         | `lone_surrogates`: its text is bytes, and a lone surrogate has none in UTF-8 |
 | Rust       | `lone_surrogates`: its text is UTF-8 or bytes, and neither holds one |
+
+No port's reader has read a commit of the suite that marks `allow_missing_padding`, and no released
+port has the option. A port whose parser has no such option declares that it lacks the capability
+when its reader reads such a commit, and skips those cases; it never asks one without the option.

@@ -65,6 +65,9 @@ all that its author needs.
   the port fetches it, in CI as on a desk. A suite that was not fetched fails the test.
 - It skips no case but those of a capability the port declares it lacks. The declaration is a row of
   [`differences.md`](differences.md), Capability declarations.
+- It holds each read that refuses with a reason and an index to the case's, a port that hands a
+  text to its host's decoder among them: where the decoder refuses, the port reads the text again
+  by its own scan for the reason and the index.
 - A wrong answer planted in a copy of the cases is shown to fail it. `ltr8cases.py plant` makes the
   copy, and the contract's section The tools has the command.
 - The port's own tests hold what no case states:
