@@ -350,15 +350,17 @@ def counted(fmt: str, text: str) -> int:
 
 
 def greatest(options: dict) -> int:
-    return options.get("max_length", options.get("length", DEFAULT))
+    """The maximum: the ``max_length`` set, else the most any option admits where ``length`` is
+    set, else the default (ltr8-io/ltr8-bytes#58)."""
+    if "max_length" in options:
+        return options["max_length"]
+    return MOST if "length" in options else DEFAULT
 
 
 def constraint(options: dict, held: int) -> str | None:
     if held < options.get("min_length", 0):
         return "min_length"
-    if "max_length" in options and held > options["max_length"]:
-        return "max_length"
-    if "length" not in options and held > DEFAULT and "max_length" not in options:
+    if held > greatest(options):
         return "max_length"
     if "length" in options and held != options["length"]:
         return "length"
@@ -869,7 +871,7 @@ def length_limit(w: Writer) -> None:
                 if held:
                     add("padding", text, {"max_length": held - 1})
         text = encoded(fmt, b"M")
-        # A length is a choice by itself: it stands in place of the default of max_length.
+        # A length is a choice by itself: beside it the maximum is 128 MiB, and not the default.
         for opts in [{"min_length": DEFAULT}, {"max_length": DEFAULT + 1}, {"max_length": MOST},
                      {"min_length": MOST, "max_length": MOST}, {"length": DEFAULT}, {"length": DEFAULT + 1},
                      {"length": MOST}, {"length": MOST, "max_length": MOST},
