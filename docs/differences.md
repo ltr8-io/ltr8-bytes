@@ -76,9 +76,10 @@ what the rulings leave, and awaits the owner.
   library has a writer's reason: every sequence of octets has a text, and a write is refused for an
   option of length alone ([`conformance/cases/README.md`](../conformance/cases/README.md), The
   writer's reasons). The octets a write is handed are a host's type, `byte[]` in the Java, of fewer
-  than 2^31 octets, and a value that type cannot hold is no value the write is asked of. Each
-  port's write of more octets than 128 MiB is refused for `max_length` under every option, which
-  each port's own tests hold, since no case holds such a value.
+  than 2^31 octets, and a value that type cannot hold is no value the write is asked of. By the
+  suite's rule a write of more octets than 128 MiB is refused for `max_length` under every option,
+  which each port's own tests hold, since no case holds such a value; the Java's `main` does so, not
+  released, and the other four ports' formats are to come.
 - **A high surrogate followed by a low one may be two characters in Python.** A `str` there holds
   code points, so it can hold the two one after the other, beside the one character that they are in
   UTF-16. They are then two characters of three octets each, for the length and for a size. A Java

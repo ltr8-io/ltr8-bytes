@@ -94,11 +94,18 @@ all that its author needs.
   whose refusal does not carry it yet declares `count`, and its reader compares no count.
 - The port's own tests hold what no case states:
   - the texts and the octets at and past a maximum that
-    [`conformance/cases/README.md`](../conformance/cases/README.md), The options, lists, each read
-    and written, and each refusal held to its bound and its count: with no option, 16,777,216 octets
-    and one more; with a `max_length` of 134,217,728, that many and one more; and with a `length`
-    below 134,217,728 and no `max_length`, 134,217,728 octets, refused for `length` with the
-    `length` as its bound, and 134,217,729, refused for `max_length` with 134,217,728 as its bound;
+    [`conformance/cases/README.md`](../conformance/cases/README.md), The options, lists. Each is
+    asked in each of the four formats, through each read and each write the port has: of a text, of
+    octets, of a range and into an array, and the check of a read and of a write. The value is a
+    number of octets each 0, and the text the one the format writes for it. Each is read and
+    written, and each refusal is held to its constraint, its bound and its count:
+    - with no option, 16,777,216 octets, read and written; 16,777,217, refused for `max_length`
+      with a bound of 16,777,216 and a count of 16,777,217;
+    - with a `max_length` of 134,217,728, 134,217,728 octets, read and written; 134,217,729,
+      refused for `max_length` with a bound of 134,217,728 and a count of 134,217,729;
+    - with a `length` of 10 and no `max_length`, 134,217,728 octets, refused for `length` with a
+      bound of 10 and a count of 134,217,728; 134,217,729, refused for `max_length` with a bound of
+      134,217,728 and a count of 134,217,729;
   - a write into an array without room, where the port has one, which the port refuses as its
     language refuses a wrong argument, and not as a refusal of the library;
   - every text of a few characters over a small alphabet, held to the grammar of The formats, where

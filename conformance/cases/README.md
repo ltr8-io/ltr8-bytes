@@ -575,11 +575,15 @@ text quotes it itself.
 
 A parser of any format takes the first three options, each an integer of octets. Each is a length
 that counts the value, the octets, and not the text's code points (the contract's Indexes and
-lengths). A read judges them of the number of octets the text holds by its size, before the text
-is parsed, so a text they refuse is refused for that, whatever else is wrong with it, a text that
-is not of the format among them. A write judges them of the octets it is given (A write). A parser
-of base64 and base64url takes the fourth as well, a boolean, which Missing padding describes; a
-parser of base32 or base16 is made with it only where it is `false`.
+lengths). A read judges them of the number of octets the text holds by its size, before the text is
+parsed, so a text they refuse is refused for that, whatever else is wrong with it, a text that is
+not of the format among them. A write judges them of the octets it is given (A write). In the
+contract's words each of the three is a constraint on the value, counted in octets, that a read
+judges of the text's size before its form: the text is refused for it whether or not it is of the
+format, with the octets its size holds as the count. A text not of the format gives no value, so no
+value is judged or written again. A parser of base64 and base64url takes the fourth as well, a
+boolean, which Missing padding describes; a parser of base32 or base16 is made with it only where it
+is `false`.
 
 | Option | Admits | Where a case does not set it | Constraint |
 |---|---|---|---|
@@ -596,11 +600,11 @@ writes no text that its own read refuses (A write).
 **The number is counted from the size of the text**: its code points, or the characters of octets as
 The formats counts them, less the `=` that end it, up to two in base64 and base64url, six in base32
 and none in base16; that many characters of 6, 6, 5 and 4 bits hold the whole octets counted. The
-options are the library's own, so they count code points, as every limit of an ltr8 library does
-that no standard states in octets. For a text of the format it is the number of octets read. For any
-other it decides alone whether the options or the form refuse the text: `TW$=` counts two, and is
-refused for its `$` where `length` is 2 and for its length where `length` is 3. Every read counts
-the same, one of octets included.
+number is counted from the text's code points, as every length of an ltr8 library is that no
+standard states otherwise, and it is a number of octets, the unit the options count. For a text of
+the format it is the number of octets read. For any other it decides alone whether the options or
+the form refuse the text: `TW$=` counts two, and is refused for its `$` where `length` is 2 and for
+its length where `length` is 3. Every read counts the same, one of octets included.
 
 **The count.** A refusal for one of the three holds `count`, in octets, as the option counts. Of a
 read it is the number counted from the size of the text: for a text of the format, the octets read,
