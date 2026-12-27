@@ -676,6 +676,13 @@ def no_utf8(w: Writer) -> None:
             held = count(fmt, list(text), len(text.decode("utf-8", "replace")))
             for opts in [{"max_length": 5}, {"min_length": held + 1}, {"length": held + 1}]:
                 add("sized-long", text, opts)
+    # After every format's cases, so that each case before them keeps its place in the file.
+    for fmt in FORMATS:
+        stem = {"base32": b"MZXW6YTB", "base16": b"4d"}.get(fmt, b"TWFu")
+
+        def add(group: str, text: bytes, options: dict | None = None, fmt: str = fmt) -> None:
+            w.read(cases, family, f"{fmt}.{group}", fmt, text, options)
+
         # The options count each maximal subpart of an ill-formed sequence as one character
         # (Unicode section 3.9), so a subpart of more than one octet gives one number of octets by
         # its size and its octets another, and two octets that are two subparts give one more than
