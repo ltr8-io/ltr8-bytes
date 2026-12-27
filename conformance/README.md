@@ -22,9 +22,9 @@ test of its own, its reader, in that port's CI. This page says what the whole is
   port's adapter is written from that contract alone.
 - **Cases with stated answers**, taken from RFC 4648 where the RFC gives them, its test vectors
   among them. A comparison of ports alone cannot find a mistake every port shares.
-- **Every answer can be stated.** Each case is a text or a sequence of octets, a question, and the
-  answer, or the reason and the index of the refusal. A refusal's message is each port's own and
-  is not compared.
+- **Every answer can be stated.** Each case is a text, a sequence of octets or a value to write, a
+  question, and the answer, or the reason and the index of the refusal, or its constraint and its
+  count, in octets. A refusal's message is each port's own and is not compared.
 - **A deliberate difference is a rule that names its entry** of `docs/differences.md`, allows that
   difference and nothing wider, and is added with the entry in one change.
 - **It runs in CI here**, against each port's `main`, on the oldest runtime each port admits and
