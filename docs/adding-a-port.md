@@ -71,8 +71,12 @@ all that its author needs.
 - A wrong answer planted in a copy of the cases is shown to fail it. `ltr8cases.py plant` makes the
   copy, and the contract's section The tools has the command.
 - The port's own tests hold what no case states:
-  - a text of 16,777,216 octets, and one more, by default, and 134,217,728 and one more where
-    `max_length` is that;
+  - the texts at and past a maximum that
+    [`conformance/cases/README.md`](../conformance/cases/README.md), The options, lists: with no
+    option, 16,777,216 octets and one more; with a `max_length` of 134,217,728, that many and one
+    more; and with a `length` below 134,217,728 and no `max_length`, 134,217,728 octets, refused for
+    `length` with the `length` as its bound, and 134,217,729, refused for `max_length` with
+    134,217,728 as its bound;
   - every text of a few characters over a small alphabet, held to the grammar of The formats, where
     the port reads by its host's decoder;
   - an option that is no whole number, where the language lets a caller write it;

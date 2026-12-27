@@ -13,10 +13,11 @@ alike. This repository is the project's hub, and holds what the ports share and 
 the issues, the conformance suite and the versions, for every language. The documentation of the
 ltr8 libraries is published at https://ltr8.io.
 
-A text of more than 16 MiB of octets is refused before it is read, unless the caller raises the
-limit, to 128 MiB at most: [`docs/surface.md`](docs/surface.md) names the option. The limits are the
-library's and no standard's, and count the octets and not the text. More than that takes a decoder
-of one's own. Writing is not limited.
+A text of more octets than the limit is refused before it is read. The limit is 16 MiB by default,
+a caller raises it to 128 MiB at most, and beside an exact length it is 128 MiB:
+[`docs/surface.md`](docs/surface.md) names the options. The limits are the library's and no
+standard's, and count the octets and not the text. More than that takes a decoder of one's own.
+Writing is not limited.
 
 Every port has released 1.0.0: the Java, the TypeScript, the Python, the Go and the Rust, each in
 its own repository. [`docs/surface.md`](docs/surface.md) gives each question and its name in each

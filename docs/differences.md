@@ -53,8 +53,23 @@ the owner.
 - **What a parser was made of answers its maximum as each port keeps it.** Where neither
   `max_length` nor `length` is set, the Java's `maxLength()` and the TypeScript's
   `parser.options.maxLength` answer the default, 16,777,216, and the Python's `parser.max_length`
-  answers `None`, since no option was set. Each parser admits the same texts. A Python parser given
-  a `max_length` of 16 MiB answers 16,777,216, and is not equal to one given none.
+  answers `None`, since no option was set. Where `length` is set and `max_length` is not, the
+  maximum is 134,217,728 ([`conformance/cases/README.md`](../conformance/cases/README.md), The
+  options), and there the Java's `maxLength()` and the TypeScript's `parser.options.maxLength`
+  answer 134,217,728, and the Python's `parser.max_length` answers `None`. Each parser admits the
+  same texts. A Python parser given a `max_length` of 16 MiB answers 16,777,216, and is not equal to
+  one given none. The Go and the Rust have no name for what a parser was made of.
+
+  No port's `main` answers so where `length` is set and `max_length` is not (ltr8-io/ltr8-bytes#58).
+  There each port at 1.0.0 judges no maximum: it refuses a text of more than 134,217,728 octets for
+  `length`, with the `length` as its bound, the Java's `maxLength()` answers an empty
+  `OptionalLong`, and the TypeScript's `parser.options` holds no `maxLength`. Every port changes.
+  The Java's change is ltr8-io/ltr8-bytes-java#24, not merged, which puts a `BytesFormat` in place
+  of `BytesParser`: `BytesFormat.maxLength()` answers 134,217,728 there, and
+  `BytesParser.maxLength()` is removed, not changed. The TypeScript, the Python, the Go and the Rust
+  each change in a pull request of their own, and the TypeScript's `parser.options` with its
+  refusal. It changes an answer that 1.0.0 gives, so it is a breaking change, in the next release of
+  every port.
 - **A high surrogate followed by a low one may be two characters in Python.** A `str` there holds
   code points, so it can hold the two one after the other, beside the one character that they are in
   UTF-16. They are then two characters of three octets each, for the length and for a size. A Java

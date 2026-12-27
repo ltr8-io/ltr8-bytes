@@ -401,7 +401,7 @@ only where it is `false`.
 | Option | Admits | Where a case does not set it | Constraint |
 |---|---|---|---|
 | `min_length` | at least this many octets, 0 to 128 MiB | any number | `min_length` |
-| `max_length` | at most this many octets, 0 to 128 MiB | 16 MiB, or any number where `length` is set | `max_length` |
+| `max_length` | at most this many octets, 0 to 128 MiB | 16 MiB, or 128 MiB where `length` is set | `max_length` |
 | `length` | exactly this many octets, 0 to 128 MiB | any number | `length` |
 | `allow_missing_padding` | in base64 and base64url, a last quantum whose padding is absent or short; in base32 and base16, set, nothing, and no parser is made | off | none: a text it does not admit is a syntax refusal |
 
@@ -418,19 +418,37 @@ other it decides alone whether the options or the form refuse the text: `TW$=` c
 refused for its `$` where `length` is 2 and for its length where `length` is 3. Every read counts
 the same, one of octets included.
 
+Where `length` is set and `max_length` is not, the maximum is 128 MiB, the most any option admits,
+and it is judged as any maximum is (ltr8-io/ltr8-bytes#58). So a parser's maximum is always a
+figure, and a refusal for `max_length` is handed it as its bound.
+
 Where the number breaks more than one option, the constraint named is the first of `min_length`,
-`max_length`, `length`. A parser is not built, and the case is `{"options": true}`, where an option
-is negative or above 128 MiB, `min_length` is above `max_length`, set or not, or `length` is outside
-them: options that admit nothing. A `max_length` of 0 admits the empty text.
+`max_length`, `length`. So under a `length` of 10 and no `max_length`, a text of 134,217,728 octets
+is refused for `length`, with 10 as its bound, and one of 134,217,729 for `max_length`, with
+134,217,728 as its bound. A parser is not built, and the case is `{"options": true}`, where an
+option is negative or above 128 MiB, `min_length` is above `max_length`, set or not, or `length` is
+outside them: options that admit nothing. A `max_length` of 0 admits the empty text.
 
 A `length` needs no `max_length` beside it: it is a choice of one size, and a `min_length` is not.
-So a `length` of 20 MiB makes a parser, and a `min_length` of 20 MiB makes one only with a
-`max_length` of as much.
+Beside a `length` the maximum is 128 MiB, which no `length` is above. So a `length` of 20 MiB makes
+a parser, and a `min_length` of 20 MiB makes one only with a `max_length` or a `length` of as much.
 
-No case holds a text of 16 MiB. The suite states the two sizes by the options that make a parser and
-those that make none. That a read refuses a text past either is held by each port's own tests, which
-make the text: at 16,777,216 octets and one more by default, and at 134,217,728 and one more where
-`max_length` is that.
+No case holds a text of 16 MiB or more. A case's text is its `input` or its `octets`, written out
+whole, and the case format has no text that a reader makes. The suite states the two sizes by the
+options that make a parser and those that make none. The maximum beside a `length` makes no parser,
+and refuses no options, that the `length` alone does not, since a `length` is 128 MiB at most and
+the `min_length` at least, and no case asks what a parser was made of. So no case tells that maximum
+from none: every text the suite holds under a `length` and no `max_length` is far short of 128 MiB,
+and is answered as it would be with no maximum. That a read refuses a text past a maximum is held by
+each port's own tests, which make the text:
+
+- with no option, 16,777,216 octets, read, and 16,777,217, refused for `max_length` with
+  16,777,216 as its bound;
+- with a `max_length` of 134,217,728, that many octets, read, and one more, refused for
+  `max_length` with 134,217,728 as its bound;
+- with a `length` below 134,217,728 and no `max_length`, 134,217,728 octets, refused for `length`
+  with the `length` as its bound, and 134,217,729, refused for `max_length` with 134,217,728 as its
+  bound.
 
 A 0 is a number that a caller sets, and no option left out: a `max_length` or a `length` of 0 admits
 the empty text alone. A language whose options are fields with a zero value tells the two apart, as
