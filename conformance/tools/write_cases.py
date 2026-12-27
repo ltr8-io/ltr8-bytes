@@ -577,7 +577,8 @@ def no_utf8(w: Writer) -> None:
         family,
         "Octets that are no UTF-8 of a text, each refused: octets that continue no character, ones"
         " that begin one and are not continued, forms that UTF-8 does not have, a whole character"
-        " beyond ASCII among them, and two faults or more at once, so that the order shows.",
+        " beyond ASCII among them, and two faults or more at once, so that the order shows; and"
+        " sizes the options refuse, counted in characters as UTF-8 decodes them.",
     )
     e_acute, grinning = "\u00e9".encode(), "\U0001f600".encode()
     # An `=` and an `M` in two octets, a NUL in two and in three, an encoded surrogate of each half
@@ -675,6 +676,35 @@ def no_utf8(w: Writer) -> None:
             held = count(fmt, list(text), len(text.decode("utf-8", "replace")))
             for opts in [{"max_length": 5}, {"min_length": held + 1}, {"length": held + 1}]:
                 add("sized-long", text, opts)
+        # The options count each maximal subpart of an ill-formed sequence as one character
+        # (Unicode section 3.9), so a subpart of more than one octet gives one number of octets by
+        # its size and its octets another, and two octets that are two subparts give one more than
+        # they would as one. Each follows a run of the alphabet as long as makes one character fewer
+        # give another number, and one as long as makes its octets give another, where it has more
+        # octets than characters and those are two runs. A whole character beyond ASCII is a text,
+        # and choice-length-limit counts it.
+        for part in [b"\xe2\x82", b"\xf0\x9f\x98", b"\xf4\x8f\xbf", b"\xe0\x80", b"\xed\xa0",
+                     b"\xf4\x90"]:  # fmt: skip
+            characters = len(part.decode("utf-8", "replace"))
+            octets = len(part)
+
+            def by_size(n: int, fmt: str = fmt) -> int:
+                return n * BITS[fmt] // 8
+
+            runs = []
+            for more in (-1, octets - characters) if octets > characters else (-1,):
+                run = next(
+                    k
+                    for k in range(1, 9)
+                    if by_size(k + characters) != by_size(k + characters + more)
+                )
+                runs += [run] if run not in runs else []
+            for run in runs:
+                text = (stem * 2)[:run] + part
+                held = count(fmt, list(text), len(text.decode("utf-8", "replace")))
+                for opts in [{"length": held}, {"length": held + 1}, {"min_length": held + 1}]:
+                    add("counted", text, opts)
+                add("counted", text, {"max_length": held - 1})
 
 
 def rfc_vectors(w: Writer) -> None:

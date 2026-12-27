@@ -208,8 +208,7 @@ def length_faults(cases_dir: Path) -> list[str]:
             continue
         where = f"case {case.get('id')}"
         if not makes_parser(case["format"], options):
-            faults.append(f"{where}: a text read under options that make no parser")
-            continue
+            continue  # parser_faults reports it, unless the case is refused for its options
         broken = first_broken(options, held)
         refused = case.get("refused")
         refused = refused if isinstance(refused, dict) else {}
@@ -222,6 +221,25 @@ def length_faults(cases_dir: Path) -> list[str]:
         accepted = case.get("accepted")
         if isinstance(accepted, str) and len(accepted) // 2 != held:
             faults.append(f"{where}: {len(accepted) // 2} octets read, and {held} by its size")
+    return faults
+
+
+def parser_faults(cases_dir: Path) -> list[str]:
+    """Each case against the options that make a parser, judged here: a case refused for its options
+    holds options that make none, and every other case options that make one."""
+    faults = []
+    for case in cases_of(cases_dir):
+        options = case.get("options", {})
+        if case.get("format") not in QUANTUM or not isinstance(options, dict):
+            continue
+        refused = case.get("refused") == {"options": True}
+        if refused == makes_parser(case["format"], options):
+            made = "make a parser" if refused else "make no parser"
+            faults.append(
+                f"case {case.get('id')}: refused for its options, which {made}"
+                if refused
+                else f"case {case.get('id')}: answered under options, which {made}"
+            )
     return faults
 
 
@@ -280,7 +298,7 @@ def main() -> None:
     parser.add_argument("--cases", type=Path)
     args = parser.parse_args()
     cases = args.cases or HERE.parent / "cases"
-    faults = length_faults(cases)
+    faults = length_faults(cases) + parser_faults(cases)
     if not args.cases:
         faults += choice_faults(cases / "README.md")
     for fault in faults[:100]:

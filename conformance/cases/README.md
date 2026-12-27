@@ -527,7 +527,11 @@ and a `value` case holds octets to be written (A write).
   refused at its first octet. So `4` and then the octet BF are a base16 text of two characters, a
   right length, refused for `CHARACTER` at 1; `4` and then E2 82, a character cut short, are two as
   well, refused at 1; `4d` and then ED A0 80, an encoded surrogate, are five, three subparts, and
-  refused for `LENGTH`; and BF alone is one character, and refused for `LENGTH`.
+  refused for `LENGTH`; and BF alone is one character, and refused for `LENGTH`. The options of
+  length count by the same characters, so `4` and then E2 82 are two characters and one octet by
+  their size, and not three and one octet, refused for `max_length` under a `max_length` of 0 with a
+  count of 1, and under a `length` of 1 for `CHARACTER` at 1 (the groups
+  `no-utf8.<format>.counted`).
 - **Base64 and base64url** are judged from the left: a `=` that begins a quantum, follows its first
   character, or follows its second without a second `=`, is misplaced, and so is any character
   after the padding. Each refuses the other's two characters. Under `allow_missing_padding` the
@@ -807,17 +811,17 @@ and skips those cases; it never asks one of a parser made without the option.
 
 | Capability | Cases | A port lacks it where |
 |---|---:|---|
-| `octets` | 755 | its reads take a string, and none takes octets |
+| `octets` | 859 | its reads take a string, and none takes octets |
 | `lone_surrogates` | 64 | its string cannot hold a lone surrogate, or is octets |
 | `write_options` | 508 | its write takes no options |
 | `write_reasons` | 252 | its write's refusal carries no constraint as data |
-| `count` | 854 | its refusal for a length carries no count |
+| `count` | 932 | its refusal for a length carries no count |
 | `allow_missing_padding` | 985 | its parser of base64 and base64url has no option `allow_missing_padding` |
 
 `allow_missing_padding` is this hub's own: it marks a case whose `options` name
 `allow_missing_padding`, set or `false`, every case of `choice-missing-padding`, of base32 and
-base16 among them. Forty of them hold `octets` as well, so a port that lacks both skips 1,700
-cases, not 1,740: the counts of the table are each capability's own.
+base16 among them. Forty of them hold `octets` as well, so a port that lacks both skips 1,804
+cases, not 1,844: the counts of the table are each capability's own.
 
 `write_options` marks a `value` case that holds any option, since no option is a writer's (The
 writer's options). `write_reasons` and `count` are capabilities of an answer, which skip no case:
@@ -880,14 +884,14 @@ base32 and base16 given the option.
 | [`long-texts`](long-texts.json) | 324 | Base64 and base64url texts of whole quanta just under, at and past 24 characters and 64 octets, from which a port may hand a text to its host's decoder: accepted, and refused for each reason in the first quantum, inside and in the last, as text and as octets that are no UTF-8 | sections 4, 5; this README, The reasons |
 | [`missing-padding`](missing-padding.json) | 942 | Base64 and base64url texts whose last quantum is each length with each number of `=`, after whole quanta either side of 24 and 64 characters; more `=`; a quantum and more after it; characters outside the alphabet in each place; the options of length; #55's table; texts of RFC 7515 and RFC 9651; octets that are no UTF-8; each read with no option; and octets of each remainder of three written, padded | sections 3.2, 3.3, 4, 5 |
 | [`module-tables`](module-tables.json) | 48 | Refusals and reads first stated as one port's test tables, of which no port is the reference | as each case's format |
-| [`no-utf8`](no-utf8.json) | 555 | Octets that are no UTF-8: an octet that continues nothing, alone and in each place, a character cut short, overlong forms, encoded surrogates and octets that UTF-8 never has, a whole character among them, faults at once, and sizes that an option refuses | section 3.3; this README, The formats and The options |
+| [`no-utf8`](no-utf8.json) | 659 | Octets that are no UTF-8: an octet that continues nothing, alone and in each place, a character cut short, overlong forms, encoded surrogates and octets that UTF-8 never has, a whole character among them, faults at once, and sizes that an option refuses, among them sizes whose characters and octets give a different number of octets, each refused with its count | section 3.3; this README, The formats and The options |
 | [`octets`](octets.json) | 724 | Every octet value, every length to 20, long runs, base16 in each case | sections 4, 5, 6, 8; the text Python writes |
 | [`options`](options.json) | 226 | `length`, `min_length`, `max_length` at their bounds, together, before the form of the text, and refused | this README |
 | [`padding`](padding.json) | 145 | `=` in every place of a final quantum and the one before it, alone and in runs, one of more than 4,096 among them | sections 3.2, 4, 6 |
 | [`rfc-vectors`](rfc-vectors.json) | 28 | RFC 4648 section 10's test vectors | section 10 |
 | [`sampled`](sampled.json) | 600 | Texts drawn at random from each alphabet, `=` and a few others, to 64 characters | as each case's format |
 | [`writing`](writing.json) | 424 | Octets written: RFC 4648 section 10's and every octet value, under no option; and under `length`, `min_length` and `max_length` at each bound and either side, together and in their order, and of 23 to 25 octets, about which a port may hand octets to its host's encoder, refused with the octets as the count | sections 4, 5, 6, 8, 10; this README, The options and A write |
-| Total | 6,662 | | |
+| Total | 6,766 | | |
 
 Every verdict and every value in the suite is computed twice: by `../tools/write_cases.py`'s own
 scan, written from this README, and by Python's codecs (`binascii.a2b_base64` in strict mode,
