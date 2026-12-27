@@ -15,6 +15,11 @@ README says, each maximal subpart of an ill-formed sequence one, as Python's ``"
 it. The number of octets its options judge is ``count``'s, which is held to the codecs' octets
 wherever a text is accepted.
 
+A ``value`` case states a write of octets under its options, by the rule of a write: the text is
+Python's encoders', read back by the scan and by the codecs to the same octets, and the octets are
+judged by the options as a read of that text is, their number being the octets themselves. No value
+of octets has a writer's reason: every one has a text in each encoding.
+
 ``--check`` writes nothing, and exits 1 if a file differs from what this script would write.
 """
 
@@ -322,7 +327,7 @@ class Writer:
             raise SystemExit(f"{fmt} {text!r}: {held} octets counted, and {len(octets)} read")
         broken = constraint(options or {}, held)
         if broken:
-            case["refused"] = {"constraint": broken}
+            case["refused"] = {"constraint": broken, "count": held}
         elif octets is None:
             refused = {"reason": answer[1]}
             if answer[2] is not None:
@@ -333,6 +338,43 @@ class Writer:
             case["written"] = encoded(fmt, octets)
         cases.append(case)
         return case
+
+    def value(
+        self, cases: list[dict], family: str, group: str, fmt: str, data: bytes, options=None
+    ) -> dict:
+        """Adds the case of a write of the octets ``data`` under ``options``."""
+        options = options or {}
+        if not builds(options) or (options.get(OPTION) and fmt not in UNPADDED):
+            raise SystemExit(f"{fmt} {options}: a value written under options that make no parser")
+        case = {"id": self.next_id(family, group), "format": fmt}
+        if options:
+            case["options"] = options
+        case["value"] = data.hex()
+        answer = write_under(fmt, data, options)
+        if answer[0] == "written":
+            case["written"] = answer[1]
+        else:
+            case["refused"] = {"constraint": answer[1], "count": answer[2]}
+        cases.append(case)
+        return case
+
+
+def write_under(fmt: str, data: bytes, options: dict) -> tuple:
+    """What a format made with ``options`` writes for the octets ``data``, by the rule of a write:
+    ``("written", text)``, or ``("constraint", name, count)`` where the read of the text it would
+    write is refused for an option of length, the count being the octets. The text is Python's
+    encoders', padded under ``allow_missing_padding`` too, and reads back as ``data`` by the scan
+    under the options and by Python's codecs."""
+    text = encoded(fmt, data)
+    units = lc.code_points(text)
+    allow = options.get(OPTION, False)
+    if scan(fmt, units, len(units), allow) != ("accepted", data) or independent(fmt, text) != data:
+        raise SystemExit(f"{fmt} {data.hex()}: written {text!r}, which reads back otherwise")
+    held = count(fmt, units, len(units))
+    if held != len(data):
+        raise SystemExit(f"{fmt} {data.hex()}: written {text!r}, whose size holds {held} octets")
+    broken = constraint(options, held)
+    return ("constraint", broken, held) if broken else ("written", text)
 
 
 def count(fmt: str, units: list[int], size: int) -> int:
@@ -396,7 +438,94 @@ def families() -> tuple[list[lc.Family], list[lc.Family]]:
     no_utf8(w)
     long_texts(w)
     missing_padding(w)
+    writing(w)
+    hold_rewrites([c for f in w.families for c in f.cases])
     return w.families, []
+
+
+def hold_rewrites(cases: list[dict]) -> None:
+    """The contract's write again of a value read and refused for a constraint on it: each case
+    refused for an option of length whose text, read with the options of length left out, gives a
+    value, has that value written again under all its options refused for the same option, with
+    the case's count. The options count the value's octets, so it is so of every such case, and no
+    default length is met by a value that the suite holds; a case that would be otherwise stops the
+    writer, and would be stated as a ``value`` case of its own."""
+    for case in cases:
+        refused = case.get("refused", {})
+        if refused.get("constraint") not in LENGTHS or "value" in case:
+            continue
+        units, characters = subject(case)
+        options = case.get("options", {})
+        answer = scan(case["format"], units, characters, options.get(OPTION, False))
+        if answer[0] != "accepted":
+            continue
+        again = write_under(case["format"], answer[1], options)
+        if again != ("constraint", refused["constraint"], refused["count"]):
+            raise SystemExit(f"{case['id']}: refused for {refused}, and written again {again}")
+        if len(answer[1]) >= DEFAULT:
+            raise SystemExit(f"{case['id']}: a value of {len(answer[1])} octets, past a default")
+
+
+# The writes of octets: ``value`` cases, each answered by ``write_under``.
+
+# RFC 4648 section 10's octets, and a value of each length the Java hands to its host's encoder
+# about: fewer than 24 octets of base64 are written into an array by the library, and more by the
+# JDK (ltr8-io/ltr8-bytes#54).
+FOOBAR = [b"foobar"[:n] for n in range(7)]
+ABOUT_HOST = (23, 24, 25)
+
+
+def writing(w: Writer) -> None:
+    family = "writing"
+    cases = w.family(
+        family,
+        "Octets written by each format: RFC 4648 section 10's octets and octets about the lengths a"
+        " port hands to its host's encoder, under no option, and under the options of length at"
+        " each bound and either side, together and in their order, refused with the number of"
+        " octets as the count.",
+    )
+    rng = random.Random(9562)
+    for fmt in FORMATS:
+
+        def add(group: str, data: bytes, options: dict | None = None, fmt: str = fmt) -> None:
+            w.value(cases, family, f"{fmt}.{group}", fmt, data, options)
+
+        for data in FOOBAR:
+            add("plain", data)
+        add("plain", bytes(range(256)))
+        for n in ABOUT_HOST:
+            add("plain", bytes(rng.randrange(256) for _ in range(n)))
+        # Each option at the number of octets, one below and one above: the text's characters are
+        # more than its octets, so a write that counts them refuses where the octets are admitted.
+        for data in FOOBAR:
+            n = len(data)
+            sizes = [{"min_length": n}, {"min_length": n + 1}, {"max_length": n},
+                     {"max_length": n + 1}, {"length": n}, {"length": n + 1},
+                     {"min_length": n, "max_length": n}]  # fmt: skip
+            if n:
+                sizes += [{"min_length": n - 1}, {"max_length": n - 1}, {"length": n - 1}]
+            for opts in sizes:
+                add("bounds", data, opts)
+        # Two options or three broken at once: min_length is judged first, then max_length, then
+        # length.
+        for data, opts in [(b"foo", {"min_length": 4, "length": 4}),
+                           (b"foo", {"max_length": 2, "length": 2}),
+                           (b"foo", {"min_length": 4, "max_length": 5, "length": 4}),
+                           (b"", {"min_length": 1, "max_length": 3, "length": 2}),
+                           (b"foobar", {"min_length": 1, "max_length": 3, "length": 2}),
+                           (b"foobar", {"min_length": 7, "max_length": 7}),
+                           (b"fo", {"min_length": 0, "max_length": 3, "length": 3})]:  # fmt: skip
+            add("order", data, opts)
+        # A bound of none: the empty value alone is written.
+        for data in (b"", b"f"):
+            for opts in [{"max_length": 0}, {"length": 0}, {"min_length": 0}]:
+                add("zero", data, opts)
+        # Of the lengths a port may hand to its host's encoder.
+        for n in ABOUT_HOST:
+            data = bytes(rng.randrange(256) for _ in range(n))
+            for opts in [{"max_length": n}, {"max_length": n - 1}, {"min_length": n + 1},
+                         {"length": n}, {"length": n + 1}]:  # fmt: skip
+                add("long", data, opts)
 
 
 def host_decoders(w: Writer) -> None:
@@ -448,7 +577,8 @@ def no_utf8(w: Writer) -> None:
         family,
         "Octets that are no UTF-8 of a text, each refused: octets that continue no character, ones"
         " that begin one and are not continued, forms that UTF-8 does not have, a whole character"
-        " beyond ASCII among them, and two faults or more at once, so that the order shows.",
+        " beyond ASCII among them, and two faults or more at once, so that the order shows; and"
+        " sizes the options refuse, counted in characters as UTF-8 decodes them.",
     )
     e_acute, grinning = "\u00e9".encode(), "\U0001f600".encode()
     # An `=` and an `M` in two octets, a NUL in two and in three, an encoded surrogate of each half
@@ -546,6 +676,42 @@ def no_utf8(w: Writer) -> None:
             held = count(fmt, list(text), len(text.decode("utf-8", "replace")))
             for opts in [{"max_length": 5}, {"min_length": held + 1}, {"length": held + 1}]:
                 add("sized-long", text, opts)
+    # After every format's cases, so that each case before them keeps its place in the file.
+    for fmt in FORMATS:
+        stem = {"base32": b"MZXW6YTB", "base16": b"4d"}.get(fmt, b"TWFu")
+
+        def add(group: str, text: bytes, options: dict | None = None, fmt: str = fmt) -> None:
+            w.read(cases, family, f"{fmt}.{group}", fmt, text, options)
+
+        # The options count each maximal subpart of an ill-formed sequence as one character
+        # (Unicode section 3.9), so a subpart of more than one octet gives one number of octets by
+        # its size and its octets another, and two octets that are two subparts give one more than
+        # they would as one. Each follows a run of the alphabet as long as makes one character fewer
+        # give another number, and one as long as makes its octets give another, where it has more
+        # octets than characters and those are two runs. A whole character beyond ASCII is a text,
+        # and choice-length-limit counts it.
+        for part in [b"\xe2\x82", b"\xf0\x9f\x98", b"\xf4\x8f\xbf", b"\xe0\x80", b"\xed\xa0",
+                     b"\xf4\x90"]:  # fmt: skip
+            characters = len(part.decode("utf-8", "replace"))
+            octets = len(part)
+
+            def by_size(n: int, fmt: str = fmt) -> int:
+                return n * BITS[fmt] // 8
+
+            runs = []
+            for more in (-1, octets - characters) if octets > characters else (-1,):
+                run = next(
+                    k
+                    for k in range(1, 9)
+                    if by_size(k + characters) != by_size(k + characters + more)
+                )
+                runs += [run] if run not in runs else []
+            for run in runs:
+                text = (stem * 2)[:run] + part
+                held = count(fmt, list(text), len(text.decode("utf-8", "replace")))
+                for opts in [{"length": held}, {"length": held + 1}, {"min_length": held + 1}]:
+                    add("counted", text, opts)
+                add("counted", text, {"max_length": held - 1})
 
 
 def rfc_vectors(w: Writer) -> None:
@@ -841,8 +1007,10 @@ def length_limit(w: Writer) -> None:
     cases = w.family(
         family,
         "Numbers of octets at a limit and either side, counted by the text's size in code points"
-        " before it is read, in ASCII and beyond it and where the text is malformed as well; and the"
-        " options that admit nothing, by which the default and the upper bound are told.",
+        " before it is read, in ASCII and beyond it and where the text is malformed as well; the"
+        " options that admit nothing, by which the default and the upper bound are told, and writes"
+        " under those that admit; and a text whose code points, octets of UTF-8, UTF-16 units and"
+        " octets counted all differ, refused with the octets as its count.",
     )
     wide = ("\u00e9", "\u20ac", "\U0001f600", "\ud800", "\udc00")
     for fmt in FORMATS:
@@ -902,6 +1070,29 @@ def length_limit(w: Writer) -> None:
             for opts in [{"max_length": 5}, {"max_length": held - 1}, {"min_length": held + 1},
                          {"length": held - 1}, {"length": held + 1}, {"length": held}]:  # fmt: skip
                 add("long", text, opts)
+    # The bounds again, of a write: the octets of each text of `bounds` written under the same
+    # options, the number judged being the octets.
+    for fmt in FORMATS:
+        for opts in [{"min_length": DEFAULT}, {"max_length": DEFAULT + 1}, {"max_length": MOST},
+                     {"min_length": MOST, "max_length": MOST}, {"length": DEFAULT}, {"length": DEFAULT + 1},
+                     {"length": MOST}, {"length": MOST, "max_length": MOST},
+                     {"min_length": DEFAULT + 1, "length": DEFAULT + 1}]:  # fmt: skip
+            w.value(cases, family, f"{fmt}.write-bounds", fmt, b"M", opts)
+    # A text beyond ASCII, whose code points, UTF-8 octets, UTF-16 units and octets counted from its
+    # size all differ, under each option at the octets counted and either side: refused for the
+    # option, judged first, with the octets as its count, or kept by them and refused for its
+    # character.
+    for fmt in FORMATS:
+        wide = "\U0001f600"
+        stem = {"base32": "MZXW6Y" + wide + "=", "base16": "4" + wide * 2 + "d"}.get(
+            fmt, "TW" + wide + "="
+        )
+        held = counted(fmt, stem)
+        sizes = [{"length": held}, {"length": held + 1}, {"min_length": held + 1},
+                 {"max_length": held}] + ([{"max_length": held - 1}] if held else [])  # fmt: skip
+        sizes += [{"length": held - 1}] if held else []
+        for opts in sizes:
+            w.read(cases, family, f"{fmt}.count", fmt, stem, opts)
 
 
 # ltr8-io/ltr8-bytes#54: the reason and the index of a text a port may hand to its host's decoder.
@@ -1001,13 +1192,13 @@ def missing_padding(w: Writer) -> None:
         " number of padding characters to three, after whole quanta to either side of 24 and 64"
         " characters; more padding; a quantum and more after it; characters outside the alphabet"
         " in each place; the options of length; the table of ltr8-io/ltr8-bytes#55 and texts of"
-        " RFC 7515 and RFC 9651; and octets that are no UTF-8.",
+        " RFC 7515 and RFC 9651; octets that are no UTF-8; and octets written, padded.",
     )
     chosen = w.family(
         "choice-missing-padding",
-        "The texts of missing-padding read with allow_missing_padding set, each under the id it"
-        " has there; those of the table of ltr8-io/ltr8-bytes#55 with the option false; and base32"
-        " and base16 with it set, which make no parser, and false.",
+        "The texts and the writes of missing-padding with allow_missing_padding set, each under the"
+        " id it has there; those of the table of ltr8-io/ltr8-bytes#55 with the option false; base32"
+        " and base16 with it set, which make no parser, and false; and writes with it false.",
     )
     for fmt in UNPADDED:
         foreign = {"base64": "-_", "base64url": "+/"}[fmt]
@@ -1087,6 +1278,22 @@ def missing_padding(w: Writer) -> None:
             chosen.append({**case, "options": opts, "refused": {"options": True}})
         for text in texts:
             w.read(chosen, "choice-missing-padding", f"{fmt}.off", fmt, text, {OPTION: False})
+    # The writes: each value written with no option and with the option set, under the same ids,
+    # and padded in both; and the option false in each format, written as with it unset.
+    for fmt in UNPADDED:
+        for data in (b"", b"M", b"Ma", b"Man", b"ManM", b"ManMa"):
+            n = len(data)
+            sizes = [{}, {"max_length": n}, {"length": n + 1}] + (
+                [{"max_length": n - 1}] if n else []
+            )
+            for opts in sizes:
+                w.value(plain, "missing-padding", f"{fmt}.write", fmt, data, opts)
+                w.value(chosen, "choice-missing-padding", f"{fmt}.write", fmt, data,
+                        {**opts, OPTION: True})  # fmt: skip
+    for fmt in FORMATS:
+        for data, opts in [(b"M", {}), (b"Ma", {}), (b"Ma", {"max_length": 1})]:
+            w.value(chosen, "choice-missing-padding", f"{fmt}.write-off", fmt, data,
+                    {**opts, OPTION: False})  # fmt: skip
     issue_answers(chosen)
     missing_padding_complete(plain, chosen)
 
@@ -1096,7 +1303,7 @@ def issue_answers(cases: list[dict]) -> None:
     by_text = {
         (c["format"], c["input"]): c
         for c in cases
-        if c["options"] == {OPTION: True} and "input" in c
+        if c.get("options") == {OPTION: True} and "input" in c
     }
     for fmt in UNPADDED:
         for text, proposed in ISSUE:
@@ -1118,6 +1325,31 @@ def subject(case: dict) -> tuple[list[int], int]:
     return units, len(units)
 
 
+def written_with(case: dict, twin: dict | None) -> tuple:
+    """A write of ``choice-missing-padding`` against its twin: with the option set, the case of
+    ``missing-padding`` of the same id, the same value and the other options, whose answer it
+    gives, since a write pads always; with it false, a case of no twin, written as with it unset.
+    Answers the class the write is of."""
+    fmt, options = case["format"], case["options"]
+    if options[OPTION] is False:
+        rest = {k: v for k, v in options.items() if k != OPTION}
+        if twin is not None or write_under(fmt, bytes.fromhex(case["value"]), rest)[0] != (
+            "written" if "written" in case else "constraint"
+        ):
+            raise SystemExit(f"{case['id']}: not written as with the option unset")
+        return (fmt, False, "written" if "written" in case else "refused")
+    rest = {k: v for k, v in options.items() if k != OPTION}
+    if twin is None or twin["value"] != case["value"] or twin.get("options", {}) != rest:
+        raise SystemExit(f"{case['id']}: no write of missing-padding of the same value")
+    if {k: v for k, v in case.items() if k not in ("id", "options")} != {
+        k: v for k, v in twin.items() if k not in ("id", "options")
+    }:
+        raise SystemExit(f"{case['id']}: written otherwise than with the option unset")
+    if "written" in case:
+        return (fmt, True, len(case["value"]) // 2 % 3)
+    return (fmt, True, case["refused"]["constraint"])
+
+
 def missing_padding_complete(plain: list[dict], chosen: list[dict]) -> None:
     """Stops the writer unless the two families hold the same texts under the same ids, and the
     option's cases hold every class the README names: each length of the last quantum with each
@@ -1131,8 +1363,12 @@ def missing_padding_complete(plain: list[dict], chosen: list[dict]) -> None:
     twins = {c["id"].split(".", 1)[1]: c for c in plain}
     unset = {(c["format"], c["input"]): c for c in plain if ".issue." in c["id"]}
     others = set()
+    writes = set()
     for case in chosen:
         name = case["id"].split(".", 1)[1]
+        if "value" in case:
+            writes.add(written_with(case, twins.pop(name, None)))
+            continue
         if case["format"] not in UNPADDED:
             refuses = case.get("refused") == {"options": True}
             others.add((case["format"], case["options"][OPTION], refuses))
@@ -1153,10 +1389,19 @@ def missing_padding_complete(plain: list[dict], chosen: list[dict]) -> None:
     for fmt in ("base32", "base16"):
         if not {(fmt, True, True), (fmt, False, False)} <= others:
             raise SystemExit(f"choice-missing-padding: {fmt} with the option set or false missing")
+    wanted_writes = {(fmt, True, rest) for fmt in UNPADDED for rest in range(3)}
+    wanted_writes |= {
+        (fmt, True, broken) for fmt in UNPADDED for broken in ("max_length", "length")
+    }
+    wanted_writes |= {(fmt, False, "written") for fmt in FORMATS}
+    if wanted_writes - writes:
+        raise SystemExit(
+            f"choice-missing-padding: no write of {sorted(wanted_writes - writes)[:5]}"
+        )
     found = set()
     for case in chosen:
         options = case["options"]
-        if not options.get(OPTION) or case["format"] not in UNPADDED:
+        if not options.get(OPTION) or case["format"] not in UNPADDED or "value" in case:
             continue
         fmt = case["format"]
         units, characters = subject(case)
@@ -1228,9 +1473,10 @@ def reason_of(case: dict) -> str | None:
 
 
 def rests_lower_case(case: dict) -> bool:
+    """A base16 text written with a letter: of a value read, or of a ``value``."""
     return (
         case["format"] == "base16"
-        and "accepted" in case
+        and "written" in case
         and bool(re.search("[a-f]", case["written"]))
     )
 
@@ -1242,7 +1488,7 @@ def rests_trailing_bits(case: dict) -> bool:
 
 
 def rests_still_refused(case: dict) -> bool:
-    if not is_set(case) or case["format"] not in UNPADDED:
+    if not is_set(case) or case["format"] not in UNPADDED or "value" in case:
         return False
     if reason_of(case) in ("LENGTH", "PADDING", "TRAILING") or rests_trailing_bits(case):
         return True
@@ -1264,7 +1510,7 @@ def rests_reasons(case: dict) -> bool:
 
 
 def rests_order(case: dict) -> bool:
-    if not is_set(case) or case["format"] not in UNPADDED:
+    if not is_set(case) or case["format"] not in UNPADDED or "value" in case:
         return False
     read = judged(case, lambda f, u, n: scan(f, u, n, allow=True))
     others = (scan_length_last, scan_length_before_run, scan_length_whole)
@@ -1276,6 +1522,10 @@ def rests_other_formats(case: dict) -> bool:
 
 
 def rests_lengths(case: dict) -> bool:
+    """A text read under the option and a length; a write counts the octets it is given, whatever
+    a read counts under the option."""
+    if "value" in case:
+        return False
     return is_set(case) and case["format"] in UNPADDED and bool(LENGTHS & case["options"].keys())
 
 

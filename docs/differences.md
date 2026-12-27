@@ -17,12 +17,12 @@ slower read over the data, which runs only when the caller asks, and then, of th
 "keep it as is. No extra method required." ([`surface.md`](surface.md), What is ruled, and what
 awaits a ruling).
 
-On the Java's `main`, not released, a `parse` of a text that `java.util.Base64` refuses reads the
-text a second time by the library's own scan, and gives the reason and the index every other port
-gives. `tryParse` and `isValid` do not run that read, and answer neither. `DECODER` and
-`BytesRefusal.decoder` are kept so that a caller's code compiles, and no read gives the one or calls
-the other. That no difference stays here is this hub's reading of what the rulings leave, and awaits
-the owner.
+On the Java's `main`, not released, a read of a `BytesFormat` of a text that `java.util.Base64`
+refuses reads the text a second time by the library's own scan, where the read calls its refusal,
+and gives the reason and the index every other port gives. The `tryRead` forms and `isValid` do not
+run that read, and answer neither. `DECODER` and `BytesRefusal` are removed there, with
+`BytesParser` (ltr8-io/ltr8-bytes-java#24). That no difference stays here is this hub's reading of
+what the rulings leave, and awaits the owner.
 
 ## Ones that change no answer
 
@@ -50,6 +50,9 @@ the owner.
   - What a parser was made of: the Go and the Rust have no name for it.
   - The text written into a caller's array, and the counts of characters and of octets from a size:
     the Java alone has them.
+  - Whether a write would succeed, and the write of a text: the Java's `main` alone has them, not
+    released, as `isWritable` and `write(StringBuilder, String)` of a `BytesFormat`. The other four
+    ports' formats are to come.
 - **What a parser was made of answers its maximum as each port keeps it.** Where neither
   `max_length` nor `length` is set, the Java's `maxLength()` and the TypeScript's
   `parser.options.maxLength` answer the default, 16,777,216, and the Python's `parser.max_length`
@@ -60,16 +63,23 @@ the owner.
   same texts. A Python parser given a `max_length` of 16 MiB answers 16,777,216, and is not equal to
   one given none. The Go and the Rust have no name for what a parser was made of.
 
-  No port's `main` answers so where `length` is set and `max_length` is not (ltr8-io/ltr8-bytes#58).
-  There each port at 1.0.0 judges no maximum: it refuses a text of more than 134,217,728 octets for
-  `length`, with the `length` as its bound, the Java's `maxLength()` answers an empty
-  `OptionalLong`, and the TypeScript's `parser.options` holds no `maxLength`. Every port changes.
-  The Java's change is ltr8-io/ltr8-bytes-java#24, not merged, which puts a `BytesFormat` in place
-  of `BytesParser`: `BytesFormat.maxLength()` answers 134,217,728 there, and
-  `BytesParser.maxLength()` is removed, not changed. The TypeScript, the Python, the Go and the Rust
-  each change in a pull request of their own, and the TypeScript's `parser.options` with its
-  refusal. It changes an answer that 1.0.0 gives, so it is a breaking change, in the next release of
-  every port.
+  Every port at 1.0.0 judges no maximum where `length` is set and `max_length` is not
+  (ltr8-io/ltr8-bytes#58): it refuses a text of more than 134,217,728 octets for `length`, with the
+  `length` as its bound, the Java's `maxLength()` answers an empty `OptionalLong`, and the
+  TypeScript's `parser.options` holds no `maxLength`. The Java's `main`, not released, answers as
+  the suite does since ltr8-io/ltr8-bytes-java#24, which puts a `BytesFormat` in place of
+  `BytesParser`: `BytesFormat.maxLength()` answers 134,217,728 there, a `long`, and a write is held
+  to the same maximum. The TypeScript, the Python, the Go and the Rust change with their formats, to
+  come, and the TypeScript's `parser.options` with its refusal. It changes an answer that 1.0.0
+  gives, so it is a breaking change, in the next release of every port.
+- **A write of octets that a port cannot hold is refused where they are made.** No format of the
+  library has a writer's reason: every sequence of octets has a text, and a write is refused for an
+  option of length alone ([`conformance/cases/README.md`](../conformance/cases/README.md), The
+  writer's reasons). The octets a write is handed are a host's type, `byte[]` in the Java, of fewer
+  than 2^31 octets, and a value that type cannot hold is no value the write is asked of. By the
+  suite's rule a write of more octets than 128 MiB is refused for `max_length` under every option,
+  which each port's own tests hold, since no case holds such a value; the Java's `main` does so, not
+  released, and the other four ports' formats are to come.
 - **A high surrogate followed by a low one may be two characters in Python.** A `str` there holds
   code points, so it can hold the two one after the other, beside the one character that they are in
   UTF-16. They are then two characters of three octets each, for the length and for a size. A Java
@@ -94,3 +104,14 @@ there reads this hub's commit `05ba441`, which marks the capability, and asks ev
 other four read the suite at `v1.0.0`, which marks none. A port whose parser has no such option
 declares that it lacks the capability when its reader reads such a commit, and skips those cases;
 it never asks one without the option.
+
+Every pin above holds the suite at version 2 of the case format, `v1.0.0` among them, and no port's
+reader reads version 3 yet. Version 3 marks three capabilities more. A port whose write takes no
+options declares `write_options`, and skips the `value` cases that hold any option, since no option
+of this library is a writer's. A port whose write's refusal carries no constraint as data declares
+`write_reasons`, and one whose refusal for a length carries no count declares `count`; these two
+skip no case. At version 3 the counts are these: `octets` marks 859 cases, `lone_surrogates` 64,
+`write_options` 508, `write_reasons` 252, `count` 932 and `allow_missing_padding` 985 (the README,
+The capabilities). The Java's `main` has a write under every option and a count on its refusal, and
+declares none of the three when its reader moves to version 3. A port that moves its pin to version
+3 states its declarations here.
