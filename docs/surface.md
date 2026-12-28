@@ -13,14 +13,14 @@ held to its constraint and its count, the octets given, with the refusal a read 
 gives: no format has a writer's reason
 ([`../conformance/cases/README.md`](../conformance/cases/README.md), A write).
 
-The names are those of 1.0.0, which every port has released. The Java's `main`, not released,
-holds a format in place of its parser since ltr8-io/ltr8-bytes-java#24, and the TypeScript's since
-ltr8-io/ltr8-bytes-typescript#20: their names are under A format, and the rows below that name the
-Java's or the TypeScript's `main` say what became of each. The Python's, the Go's and the Rust's
-formats are to come, and their `main` holds their 1.0.0 names, with neither the option of missing
-padding, which awaits a ruling (What is ruled, and what awaits a ruling), nor a write under
-options. What goes with the names of the Python, the Go and the Rust is below, under Beside
-the names.
+The names are those of 1.0.0, which every port has released. The Java's `main`, not released, holds
+a format in place of its parser since ltr8-io/ltr8-bytes-java#24, the TypeScript's since
+ltr8-io/ltr8-bytes-typescript#20, and the Python's since ltr8-io/ltr8-bytes-python#14: their names
+are under A format, and the rows below that name the Java's, the TypeScript's or the Python's `main`
+say what became of each. The Go's and the Rust's formats are to come, and their `main` holds their
+1.0.0 names, with neither the option of missing padding, which awaits a ruling (What is ruled, and
+what awaits a ruling), nor a write under options. What goes with the names of the Python, the Go and
+the Rust is below, under Beside the names.
 
 ## The encodings
 
@@ -39,15 +39,15 @@ the extended hex alphabet of section 7, `base32hex`, is not read.
 
 | Question                                               | Java                                                         | TypeScript                                    | Python | Go | Rust |
 | ------------------------------------------------------ | ------------------------------------------------------------ | --------------------------------------------- | --- | --- | --- |
-| The octets of a text, raising a refusal                | `encoding.parse(text)`. On the Java's `main`, not released, removed: `format.readBytes(text)` (A format) | `parseBytes(text, encoding)`. On the TypeScript's `main`, not released, removed: `format.read(text)` (A format) | `parse_bytes(text, encoding)` | `encoding.Parse(text)`, and an `error` | `encoding.parse(text)`, a `Result` |
-| The octets of a text, or nothing where it is refused   | `encoding.tryParse(text)` → `Optional<byte[]>`. On the Java's `main`, not released, removed: `format.tryReadBytes(text)` | `tryParseBytes(text, encoding)` → `undefined`. On the TypeScript's `main`, not released, removed: `format.tryRead(text)` | `try_parse_bytes(text, encoding)`, which answers `None` | | `.ok()` of the `Result`, the language's |
-| Whether a text is of the encoding                      | `encoding.isValid(text)`. On the Java's `main`, not released, removed: `format.isValid(text)` | `isValidBytes(text, encoding)`. On the TypeScript's `main`, not released, removed: `format.isValid(text)` | `is_valid_bytes(text, encoding)` | `encoding.Valid(text)` | `encoding.is_valid(text)`, which makes no octets |
-| The same three of a text given as its octets           | `parse`, `tryParse`, `isValid` of `(byte[] text, from, to)`. On the Java's `main`, not released, removed: the same reads of a format, of `(byte[] text, from, to)` |                                               | | `Parse(string(octets))`: a `string` holds any octets | `encoding.parse(octets)`, the same read |
+| The octets of a text, raising a refusal                | `encoding.parse(text)`. On the Java's `main`, not released, removed: `format.readBytes(text)` (A format) | `parseBytes(text, encoding)`. On the TypeScript's `main`, not released, removed: `format.read(text)` (A format) | `parse_bytes(text, encoding)`. On the Python's `main`, not released, removed: `fmt.read(text)` (A format) | `encoding.Parse(text)`, and an `error` | `encoding.parse(text)`, a `Result` |
+| The octets of a text, or nothing where it is refused   | `encoding.tryParse(text)` → `Optional<byte[]>`. On the Java's `main`, not released, removed: `format.tryReadBytes(text)` | `tryParseBytes(text, encoding)` → `undefined`. On the TypeScript's `main`, not released, removed: `format.tryRead(text)` | `try_parse_bytes(text, encoding)`, which answers `None`. On the Python's `main`, not released, removed: `fmt.try_read(text)` | | `.ok()` of the `Result`, the language's |
+| Whether a text is of the encoding                      | `encoding.isValid(text)`. On the Java's `main`, not released, removed: `format.isValid(text)` | `isValidBytes(text, encoding)`. On the TypeScript's `main`, not released, removed: `format.isValid(text)` | `is_valid_bytes(text, encoding)`. On the Python's `main`, not released, removed: `fmt.is_valid(text)` | `encoding.Valid(text)` | `encoding.is_valid(text)`, which makes no octets |
+| The same three of a text given as its octets           | `parse`, `tryParse`, `isValid` of `(byte[] text, from, to)`. On the Java's `main`, not released, removed: the same reads of a format, of `(byte[] text, from, to)` |                                               | On the Python's `main`, not released, the reads of a format, of `bytes`, a `bytearray` or a C-contiguous `memoryview` of bytes, whose index counts octets | `Parse(string(octets))`: a `string` holds any octets | `encoding.parse(octets)`, the same read |
 | The same three of a range of a larger text             | `parse`, `tryParse`, `isValid` of `(text, from, to)`. On the Java's `main`, not released, removed: the same reads of a format, of `(text, from, to)` | On the TypeScript's `main`, not released, the reads of a format, of `(text, from, to)`, `from` and `to` each optional; an index counts from the whole text's start | `pos` and `endpos` of every read, as the standard library's `re` takes them; an index counts from the whole text's start | a slice of the text, whose start an index counts from | a slice of the text, whose start an index counts from, or a slice of its bytes |
-| Why and where a text is refused, without raising       | a parser built with `encoding.parser()…reading(value, refusal)`, a `BytesRefusal<T>`: every read of it answers through the refusal. On the Java's `main`, not released, `BytesParser` and `BytesRefusal` are removed: a format built with a `ReadRefusal` | `bytesRefusal(text, encoding)`, `parser.refusal(text)`: frozen data, or `undefined`. On the TypeScript's `main`, not released, removed: a format made with a `readRefusal` (A format) | | the `error` of every read | the `Err` of every read |
-| The value a read makes, the caller's own              | `BytesValue<T>`, given to `Builder.reading`; `BytesValue.octets()` is the default, the array the octets are in. On the Java's `main`, not released, `BytesValue<T>` is given at the read, to `readValue`, and `BytesValue.octets()` is removed | On the TypeScript's `main`, not released, a `BytesValue<T>`, handed a new array of the octets, its start and its end, given at the read, to `readValue` | | | |
+| Why and where a text is refused, without raising       | a parser built with `encoding.parser()…reading(value, refusal)`, a `BytesRefusal<T>`: every read of it answers through the refusal. On the Java's `main`, not released, `BytesParser` and `BytesRefusal` are removed: a format built with a `ReadRefusal` | `bytesRefusal(text, encoding)`, `parser.refusal(text)`: frozen data, or `undefined`. On the TypeScript's `main`, not released, removed: a format made with a `readRefusal` (A format) | On the Python's `main`, not released, a format made with a `read_refusal` (A format) | the `error` of every read | the `Err` of every read |
+| The value a read makes, the caller's own              | `BytesValue<T>`, given to `Builder.reading`; `BytesValue.octets()` is the default, the array the octets are in. On the Java's `main`, not released, `BytesValue<T>` is given at the read, to `readValue`, and `BytesValue.octets()` is removed | On the TypeScript's `main`, not released, a `BytesValue<T>`, handed a new array of the octets, its start and its end, given at the read, to `readValue` | On the Python's `main`, not released, a function handed new `bytes` of the octets, given at the read, to `read_value` | | |
 | The octets written into a caller's array              | `parser.parse(text, from, to, destination, offset)`, of `byte[]` text too, answering the value function's value of `[offset, offset + count)`. On the Java's `main`, not released, removed: `format.read(destination, offset, text, from, to)`, which answers the index after the octets | | | | |
-| The text of octets, padded                             | `encoding.text(octets)`, and `text(octets, from, to)`. On the Java's `main`, not released, removed: `format.write(sink, octets)`, and `write(sink, octets, from, to)`, into a `StringBuilder` | `bytesText(octets, encoding)`. On the TypeScript's `main`, not released, removed: `format.write(octets)`, and `writeParts(octets, from, to)`, each answering a `string` | `bytes_text(octets, encoding)` | `encoding.Text(octets)` | `encoding.text(octets)` |
+| The text of octets, padded                             | `encoding.text(octets)`, and `text(octets, from, to)`. On the Java's `main`, not released, removed: `format.write(sink, octets)`, and `write(sink, octets, from, to)`, into a `StringBuilder` | `bytesText(octets, encoding)`. On the TypeScript's `main`, not released, removed: `format.write(octets)`, and `writeParts(octets, from, to)`, each answering a `string` | `bytes_text(octets, encoding)`. On the Python's `main`, not released, removed: `fmt.write(octets)`, answering a `str`, with no write by parts | `encoding.Text(octets)` | `encoding.text(octets)` |
 | The text written into a caller's array                 | `encoding.writeText(octets, from, to, destination, offset)`. On the Java's `main`, not released, removed: `format.write(destination, offset, octets, from, to)` |                                               | | | |
 | How many characters that many octets are written in    | `encoding.textLength(count)` → `long`. On the Java's `main`, not released, kept |                                               | | | |
 | How many octets a text holds if it is of the encoding, from its size and padding, unread | `encoding.count(text, from, to)`, of octets too; -1 where those refuse it. On the Java's `main`, not released, `format.count(text, from, to)` too, which counts under the format's `allowMissingPadding` | | | | |
@@ -56,47 +56,49 @@ the extended hex alphabet of section 7, `base32hex`, is not read.
 
 | Question                                       | Java                                                            | TypeScript                                                | Python | Go | Rust |
 | ---------------------------------------------- | --------------------------------------------------------------- | --------------------------------------------------------- | --- | --- | --- |
-| The most octets, 128 MiB at most: 16 MiB where unset, or 128 MiB where an exact number is set | `maxLength(n)`. On the Java's `main`, not released, of `BytesFormat.Builder` | `maxLength`. On the TypeScript's `main`, not released, of the options of `bytesFormat` | `max_length` | `MaxLength`, a field of `ParserOptions` | `max_length(n)` |
-| The fewest octets, and the exact number        | `minLength(n)`, `length(n)`. On the Java's `main`, not released, of `BytesFormat.Builder` | `minLength`, `length`. On the TypeScript's `main`, not released, of the options of `bytesFormat` | `min_length`, `length` | `MinLength`, `Length` | `min_length(n)`, `length(n)` |
-| A parser made from options                     | `encoding.parser().length(n).minLength(n).maxLength(n)` … `reading(value, refusal)` … `build()` → `BytesParser<T>`; without `reading`, a `BytesParser<byte[]>`. On the Java's `main`, not released, removed: `BytesFormat.builder().encoding(e).length(n).minLength(n).maxLength(n)` … `build()` (A format) | `bytesParser(encoding, { length, minLength, maxLength })`. On the TypeScript's `main`, not released, removed: `bytesFormat({ encoding, length, minLength, maxLength })` (A format) | `BytesParser(encoding, length=..., min_length=..., max_length=...)`, each option by keyword | `NewParser(encoding, ParserOptions{Length: new(32)})`, and an `error` | `BytesParser::builder(encoding).length(n).min_length(n).max_length(n).build()`, a `Result` |
-| The parser of an encoding with no option       | `BytesParser.BASE64` and three more, each a `BytesParser<byte[]>`. On the Java's `main`, not released, removed: `BytesFormat.STANDARD`, base64, and `BytesFormat.builder().encoding(e).build()` | `bytesParser(encoding)`. On the TypeScript's `main`, not released, removed: `STANDARD_BYTES_FORMAT`, base64, and `bytesFormat({ encoding })` | `BytesParser(encoding)` | `NewParser(encoding, ParserOptions{})`, and an `error` | `BytesParser::new(encoding)` |
-| Its reads                                      | `parse` → `T`, `tryParse` → `Optional<T>`, `isValid`, each of the forms above, and `parse(text, from, to, destination, offset)`, of octets too. On the Java's `main`, not released, removed: the format's reads (A format) | `parse`, `tryParse`, `isValid`, `refusal`. On the TypeScript's `main`, not released, removed: the format's reads (A format) | `parser.parse`, `parser.try_parse`, `parser.is_valid`, each with `pos` and `endpos` | `parser.Parse`, `parser.Valid` | `parser.parse`, `parser.is_valid` |
-| The option octets break, if any                | `parser.violation(octets)` → `Optional<Constraint>`. On the Java's `main`, not released, removed, and a format has none: `isWritable(octets)` says whether a write would succeed, and a refused write names the constraint | `parser.violation(octets)` → a string or `undefined`. On the TypeScript's `main`, not released, removed, and a format has none: `isWritable(octets)` says whether a write would succeed, and a refused write names the constraint | `parser.violation(octets)`, a string or `None` | `parser.Violation(octets)`, a `Constraint` and whether there is one | `parser.violation(octets)`, an `Option<Constraint>` |
-| Base64 and base64url whose last quantum's padding is absent or short, off where unset: proposed in ltr8-io/ltr8-bytes#55 | `BytesFormat.Builder.allowMissingPadding(boolean)`, and `BytesFormat.allowMissingPadding()`, whether it is set: on the Java's `main`, not released | `allowMissingPadding` of the options of `bytesFormat`, and `format.options.allowMissingPadding`, whether it is set: on the TypeScript's `main`, not released | proposed: `allow_missing_padding`; not on its `main` | proposed: `AllowMissingPadding`, a field of `ParserOptions`; not on its `main` | proposed: `allow_missing_padding`; not on its `main` |
-| What it was made of                            | `encoding()`, `length()`, `minLength()`, `maxLength()`. On the Java's `main`, not released, a format's, whose `minLength()` and `maxLength()` answer a `long` (A format) | `parser.encoding`, `parser.options`, frozen. On the TypeScript's `main`, not released, `format.options`, frozen, the encoding among them (A format) | `parser.encoding`, `parser.length`, `parser.min_length`, `parser.max_length` | | |
-| Options that admit nothing make no parser      | `IllegalArgumentException` from `build()`. On the Java's `main`, not released, the same, from `BytesFormat.Builder.build()` | `RangeError` from `bytesParser`, of the first reason. On the TypeScript's `main`, not released, the same, from `bytesFormat` | `ValueError`, or `TypeError` for a wrong type | the `error` of `NewParser` | `BuildError` from `build()` |
+| The most octets, 128 MiB at most: 16 MiB where unset, or 128 MiB where an exact number is set | `maxLength(n)`. On the Java's `main`, not released, of `BytesFormat.Builder` | `maxLength`. On the TypeScript's `main`, not released, of the options of `bytesFormat` | `max_length`. On the Python's `main`, not released, a keyword of `BytesFormat` | `MaxLength`, a field of `ParserOptions` | `max_length(n)` |
+| The fewest octets, and the exact number        | `minLength(n)`, `length(n)`. On the Java's `main`, not released, of `BytesFormat.Builder` | `minLength`, `length`. On the TypeScript's `main`, not released, of the options of `bytesFormat` | `min_length`, `length`. On the Python's `main`, not released, keywords of `BytesFormat` | `MinLength`, `Length` | `min_length(n)`, `length(n)` |
+| A parser made from options                     | `encoding.parser().length(n).minLength(n).maxLength(n)` … `reading(value, refusal)` … `build()` → `BytesParser<T>`; without `reading`, a `BytesParser<byte[]>`. On the Java's `main`, not released, removed: `BytesFormat.builder().encoding(e).length(n).minLength(n).maxLength(n)` … `build()` (A format) | `bytesParser(encoding, { length, minLength, maxLength })`. On the TypeScript's `main`, not released, removed: `bytesFormat({ encoding, length, minLength, maxLength })` (A format) | `BytesParser(encoding, length=..., min_length=..., max_length=...)`, each option by keyword. On the Python's `main`, not released, removed: `BytesFormat(encoding=..., length=..., min_length=..., max_length=...)`, the encoding by keyword too (A format) | `NewParser(encoding, ParserOptions{Length: new(32)})`, and an `error` | `BytesParser::builder(encoding).length(n).min_length(n).max_length(n).build()`, a `Result` |
+| The parser of an encoding with no option       | `BytesParser.BASE64` and three more, each a `BytesParser<byte[]>`. On the Java's `main`, not released, removed: `BytesFormat.STANDARD`, base64, and `BytesFormat.builder().encoding(e).build()` | `bytesParser(encoding)`. On the TypeScript's `main`, not released, removed: `STANDARD_BYTES_FORMAT`, base64, and `bytesFormat({ encoding })` | `BytesParser(encoding)`. On the Python's `main`, not released, removed: `BytesFormat.STANDARD`, base64, and `BytesFormat(encoding=e)` | `NewParser(encoding, ParserOptions{})`, and an `error` | `BytesParser::new(encoding)` |
+| Its reads                                      | `parse` → `T`, `tryParse` → `Optional<T>`, `isValid`, each of the forms above, and `parse(text, from, to, destination, offset)`, of octets too. On the Java's `main`, not released, removed: the format's reads (A format) | `parse`, `tryParse`, `isValid`, `refusal`. On the TypeScript's `main`, not released, removed: the format's reads (A format) | `parser.parse`, `parser.try_parse`, `parser.is_valid`, each with `pos` and `endpos`. On the Python's `main`, not released, removed: the format's reads (A format) | `parser.Parse`, `parser.Valid` | `parser.parse`, `parser.is_valid` |
+| The option octets break, if any                | `parser.violation(octets)` → `Optional<Constraint>`. On the Java's `main`, not released, removed, and a format has none: `isWritable(octets)` says whether a write would succeed, and a refused write names the constraint | `parser.violation(octets)` → a string or `undefined`. On the TypeScript's `main`, not released, removed, and a format has none: `isWritable(octets)` says whether a write would succeed, and a refused write names the constraint | `parser.violation(octets)`, a string or `None`. On the Python's `main`, not released, removed, and a format has none: `fmt.is_writable(octets)` says whether a write would succeed, and a refused write names the constraint | `parser.Violation(octets)`, a `Constraint` and whether there is one | `parser.violation(octets)`, an `Option<Constraint>` |
+| Base64 and base64url whose last quantum's padding is absent or short, off where unset: proposed in ltr8-io/ltr8-bytes#55 | `BytesFormat.Builder.allowMissingPadding(boolean)`, and `BytesFormat.allowMissingPadding()`, whether it is set: on the Java's `main`, not released | `allowMissingPadding` of the options of `bytesFormat`, and `format.options.allowMissingPadding`, whether it is set: on the TypeScript's `main`, not released | `allow_missing_padding`, a keyword of `BytesFormat`, and `fmt.allow_missing_padding`, whether it is set: on the Python's `main`, not released | proposed: `AllowMissingPadding`, a field of `ParserOptions`; not on its `main` | proposed: `allow_missing_padding`; not on its `main` |
+| What it was made of                            | `encoding()`, `length()`, `minLength()`, `maxLength()`. On the Java's `main`, not released, a format's, whose `minLength()` and `maxLength()` answer a `long` (A format) | `parser.encoding`, `parser.options`, frozen. On the TypeScript's `main`, not released, `format.options`, frozen, the encoding among them (A format) | `parser.encoding`, `parser.length`, `parser.min_length`, `parser.max_length`. On the Python's `main`, not released, a format's, whose `min_length` answers 0 where unset (A format) | | |
+| Options that admit nothing make no parser      | `IllegalArgumentException` from `build()`. On the Java's `main`, not released, the same, from `BytesFormat.Builder.build()` | `RangeError` from `bytesParser`, of the first reason. On the TypeScript's `main`, not released, the same, from `bytesFormat` | `ValueError`, or `TypeError` for a wrong type. On the Python's `main`, not released, the same, from `BytesFormat` | the `error` of `NewParser` | `BuildError` from `build()` |
 | Why options admit nothing                      | the message of that exception                                   | `bytesOptionViolations(options)` → every reason, in order: a `BytesOptionViolation`, whose `rule` is a `BytesOptionRule`. On the TypeScript's `main`, not released, of a format's options, `encoding` among them | the message of that exception | the message of that `error` | the message of that `BuildError` |
 
 ## A format
 
-A format reads and writes the octets of one encoding under one set of options. The Java's `main`
-has one, not released, in place of its parser (ltr8-io/ltr8-bytes-java#24), and the TypeScript's
-`main` has one, not released, in place of its parser (ltr8-io/ltr8-bytes-typescript#20). The
-Python's, the Go's and the Rust's are to come, under names the hub sets with them: their columns are
-empty until then, and each keeps its parser of 1.0.0 meanwhile.
+A format reads and writes the octets of one encoding under one set of options. The Java's `main` has
+one, not released, in place of its parser (ltr8-io/ltr8-bytes-java#24), and so do the TypeScript's
+`main` (ltr8-io/ltr8-bytes-typescript#20) and the Python's `main` (ltr8-io/ltr8-bytes-python#14).
+The Go's and the Rust's are to come, under names the hub sets with them: their columns are empty
+until then, and each keeps its parser of 1.0.0 meanwhile.
 
-| Question | Java's `main`, not released | TypeScript's `main`, not released | Python | Go | Rust |
+| Question | Java's `main`, not released | TypeScript's `main`, not released | Python's `main`, not released | Go | Rust |
 | --- | --- | --- | --- | --- | --- |
-| A format made from options | `BytesFormat.builder().encoding(e).length(n).minLength(n).maxLength(n).allowMissingPadding(b).readRefusal(r).writeRefusal(w).build()` → `BytesFormat`; `BytesFormat.STANDARD`, base64 of no option | `bytesFormat({ encoding, length, minLength, maxLength, allowMissingPadding, readRefusal, writeRefusal })` → `BytesFormat`, each option optional; `STANDARD_BYTES_FORMAT`, base64 of no option | to come | to come | to come |
-| Options that admit nothing make no format | `IllegalArgumentException` from `build()` | `RangeError` from `bytesFormat`, in the words of the first of `bytesOptionViolations`, or `TypeError` for an option of the wrong type | | | |
-| What it was made of | `encoding()`; `length()`, an `OptionalLong`; `minLength()` and `maxLength()`, each a `long` as it holds: 0, and 16,777,216 or 134,217,728 beside a `length`, where unset; `allowMissingPadding()` | `format.options`, frozen: `encoding`; `length`, absent where unset; `minLength` and `maxLength`, each a `number` as it holds: 0, and 16,777,216 or 134,217,728 beside a `length`, where unset; `allowMissingPadding` | | | |
-| The octets of a text | `readBytes`, `readValue` with a `BytesValue<T>`, `readString`, the text as given, and `read(destination, offset, text)` into a caller's array; each of a `CharSequence`, a range of one, or a range of ASCII octets | `read`, `readValue` with a `BytesValue<T>`, `readString`, the text as given; each of a `string` or a range of one; no read of octets, and none into a caller's array | | | |
-| The same, or nothing where it is refused | `tryReadBytes`, `tryReadValue`, `tryReadString`, `tryRead` → an `OptionalInt` | `tryRead`, `tryReadValue`, `tryReadString` → `undefined` | | | |
-| Whether a text is of the format | `isValid`, of the same three | `isValid`, of a text or a range of one | | | |
-| The text of octets, padded, under `allowMissingPadding` too | `write(StringBuilder, byte[])`, and by parts `write(StringBuilder, byte[], from, to)` | `write(octets)` → `string`, and by parts `writeParts(octets, from, to)` | | | |
+| A format made from options | `BytesFormat.builder().encoding(e).length(n).minLength(n).maxLength(n).allowMissingPadding(b).readRefusal(r).writeRefusal(w).build()` → `BytesFormat`; `BytesFormat.STANDARD`, base64 of no option | `bytesFormat({ encoding, length, minLength, maxLength, allowMissingPadding, readRefusal, writeRefusal })` → `BytesFormat`, each option optional; `STANDARD_BYTES_FORMAT`, base64 of no option | `BytesFormat(encoding=e, length=n, min_length=n, max_length=n, allow_missing_padding=b, read_refusal=r, write_refusal=w)` → `BytesFormat`, each option by keyword; `BytesFormat.STANDARD`, base64 of no option | to come | to come |
+| Options that admit nothing make no format | `IllegalArgumentException` from `build()` | `RangeError` from `bytesFormat`, in the words of the first of `bytesOptionViolations`, or `TypeError` for an option of the wrong type | `ValueError` from `BytesFormat`, or `TypeError` for an option of the wrong type or a refusal that lacks a method | | |
+| What it was made of | `encoding()`; `length()`, an `OptionalLong`; `minLength()` and `maxLength()`, each a `long` as it holds: 0, and 16,777,216 or 134,217,728 beside a `length`, where unset; `allowMissingPadding()` | `format.options`, frozen: `encoding`; `length`, absent where unset; `minLength` and `maxLength`, each a `number` as it holds: 0, and 16,777,216 or 134,217,728 beside a `length`, where unset; `allowMissingPadding` | `fmt.encoding`; `fmt.length`, `None` where unset; `fmt.min_length`, an `int`, 0 where unset; `fmt.max_length`, an `int`, or `None` where unset, beside a `length` too; `fmt.allow_missing_padding` | | |
+| The octets of a text | `readBytes`, `readValue` with a `BytesValue<T>`, `readString`, the text as given, and `read(destination, offset, text)` into a caller's array; each of a `CharSequence`, a range of one, or a range of ASCII octets | `read`, `readValue` with a `BytesValue<T>`, `readString`, the text as given; each of a `string` or a range of one; no read of octets, and none into a caller's array | `read`, `read_value` with a function handed the `bytes`, `read_str`, the text as given; each of a `str`, of octets, `bytes`, a `bytearray` or a C-contiguous `memoryview` of bytes, or of a range of either by `pos` and `endpos`; none into a caller's array | | |
+| The same, or nothing where it is refused | `tryReadBytes`, `tryReadValue`, `tryReadString`, `tryRead` → an `OptionalInt` | `tryRead`, `tryReadValue`, `tryReadString` → `undefined` | `try_read`, `try_read_value`, `try_read_str` → `None` | | |
+| Whether a text is of the format | `isValid`, of the same three | `isValid`, of a text or a range of one | `is_valid`, of the same | | |
+| The text of octets, padded, under `allowMissingPadding` too | `write(StringBuilder, byte[])`, and by parts `write(StringBuilder, byte[], from, to)` | `write(octets)` → `string`, and by parts `writeParts(octets, from, to)` | `write(octets)` and `write_value(octets)` → `str`; no write by parts | | |
 | The text written into a caller's array | `write(destination, offset, octets, from, to)`, which answers the index after the text | | | | |
-| A text written as given, where the read admits it | `write(StringBuilder, String)`, refused as its read is | `writeString(text)`, refused as its read is | | | |
-| Whether a write would succeed | `isWritable(byte[])`, `isWritable(byte[], from, to)`, `isWritable(CharSequence)` | `isWritable(octets)`, `isWritableParts(octets, from, to)`, `isWritableString(text)`, `false` for what is no `Uint8Array` or no string | | | |
-| A refused read or write, as the caller's exception | `BytesFormat.ReadRefusal`, `syntax` and `length`, each handed the text read and the format; `BytesFormat.WriteRefusal`, `syntax` of a `String` written, handed the caller's text, and `length`, handed the format, the constraint, the count and the bound and nothing of the octets; `throwing()` of each, the library's own | `readRefusal`, a `BytesReadRefusal`, `syntax` and `length`, each handed the text read, the range and the format; `writeRefusal`, a `BytesWriteRefusal`, `syntax` of a text written, handed the caller's text, and `length`, handed the format, the constraint, the count and the bound and nothing of the octets; `BYTES_READ_REFUSAL` and `BYTES_WRITE_REFUSAL`, the library's own | | | |
-| The refusal of a write for a length | `BytesConstraintException`, as a read's: `constraint()`, `count()`, a `long`, the octets given, and `bound()` | `BytesConstraintError`, as a read's: `constraint`, `count`, a `number`, the octets given, and `bound` | | | |
+| A text written as given, where the read admits it | `write(StringBuilder, String)`, refused as its read is | `writeString(text)`, refused as its read is | `write_str(text)`, refused as its read is | | |
+| Whether a write would succeed | `isWritable(byte[])`, `isWritable(byte[], from, to)`, `isWritable(CharSequence)` | `isWritable(octets)`, `isWritableParts(octets, from, to)`, `isWritableString(text)`, `false` for what is no `Uint8Array` or no string | `is_writable(octets)`, `is_writable_value(octets)`, `is_writable_str(text)`; an argument of a wrong type is a `TypeError` | | |
+| A refused read or write, as the caller's exception | `BytesFormat.ReadRefusal`, `syntax` and `length`, each handed the text read and the format; `BytesFormat.WriteRefusal`, `syntax` of a `String` written, handed the caller's text, and `length`, handed the format, the constraint, the count and the bound and nothing of the octets; `throwing()` of each, the library's own | `readRefusal`, a `BytesReadRefusal`, `syntax` and `length`, each handed the text read, the range and the format; `writeRefusal`, a `BytesWriteRefusal`, `syntax` of a text written, handed the caller's text, and `length`, handed the format, the constraint, the count and the bound and nothing of the octets; `BYTES_READ_REFUSAL` and `BYTES_WRITE_REFUSAL`, the library's own | `read_refusal`, a `BytesFormat.ReadRefusal`, `syntax` and `length`, each handed the very text read, the range and the format; `write_refusal`, a `BytesFormat.WriteRefusal`, `syntax` of `write_str`, handed the caller's text, and `length`, handed the format, the constraint, the count and the bound and nothing of the octets; each method called by position, answering the exception to raise; `BytesFormat.DEFAULT_READ_REFUSAL` and `DEFAULT_WRITE_REFUSAL`, the library's own | | |
+| The refusal of a write for a length | `BytesConstraintException`, as a read's: `constraint()`, `count()`, a `long`, the octets given, and `bound()` | `BytesConstraintError`, as a read's: `constraint`, `count`, a `number`, the octets given, and `bound` | `BytesConstraintError`, as a read's: `constraint`, `count`, an `int`, the octets given, and `bound` | | |
 
-A write is refused where the format's read would refuse the text it would write: for a length
-alone, with the octets given as its count, since every sequence of octets has a text. A refused
-write leaves its sink and its array as they were. A destination without room is an
+A write is refused where the format's read would refuse the text it would write: for a length alone,
+with the octets given as its count, since every sequence of octets has a text. A refused write
+leaves its sink and its array as they were. A destination without room is an
 `IndexOutOfBoundsException` in the Java, which is no refusal of the library. The TypeScript's write
 answers a string, and a refused one answers nothing. What it takes as octets is a `Uint8Array` as
 the host made it, of any realm and whatever its prototype; a typed array of another kind is a
-`TypeError`.
+`TypeError`. The Python's write answers a `str`, and a refused one answers nothing. It takes
+`bytes`, a `bytearray` or a `memoryview` of any layout, and a subclass of `bytes` or `bytearray` by
+the octets it holds; any other type is a `TypeError`.
 
 ## A refusal
 
@@ -110,7 +112,7 @@ the host made it, of any realm and whatever its prototype; a typed array of anot
 | Every refusal of a parse | `BytesParserException`, sealed and abstract, an `IllegalArgumentException`: a `BytesSyntaxException` or a `BytesConstraintException`, and no other; a `switch` over it needs no default | `BytesParserError`, the type `BytesSyntaxError \| BytesConstraintError`, and `isBytesParserError(e)`, a guard that stands for catching the base: `instanceof` narrows over the union, and a later minor version may add a kind, so a caller keeps a default arm | `BytesParserError`, a `ValueError`: a `BytesSyntaxError` or a `BytesConstraintError`, and no other | `ParserError`, an interface that `*SyntaxError` and `*ConstraintError` alone implement, the target of `errors.As`; a type switch over it has a `default` | `BytesParserError`, the enum of `Syntax` and `Constraint`, `#[non_exhaustive]`, so a `match` on it has an arm for the rest |
 | Which option, and the number of octets counted from the text's size | `exception.constraint()`, `exception.count()`, `exception.bound()`, the figure the text was held to, or -1 where the constraint has none | `error.constraint`, `error.count`; `error.bound?`, a `number`: the figure a length was held to, absent for every other constraint | `error.constraint`, whose type is `Constraint`, `error.count`, and `error.bound`, the figure a length was held to, an `int`, or `None` for every other constraint | `Constraint`, `Count`, and `Bound`, the figure a length was held to, or -1 for every other constraint | `constraint`, a `Constraint`, `count`, and `bound`, the figure a length was held to, an `Option<usize>`, `None` for every other constraint |
 | The three options                        | `MIN_LENGTH`, `MAX_LENGTH`, `LENGTH`                      | the same three, as strings                    | the same three, as strings | `ConstraintMinLength`, `ConstraintMaxLength`, `ConstraintLength`, whose text is the field's name: `MinLength` | `MinLength`, `MaxLength`, `Length` |
-| A refusal answered without raising       | `BytesRefusal<T>`: `syntax`, `decoder` and `constraint`, each required, `constraint` handed the figure as `bound`; `BytesRefusal.of(syntax, constraint)` takes two functions for the three methods, and its `decoder` is its `syntax` given `DECODER` at index -1; `throwing()` raises as `parse` does. 1.0.0 calls `decoder` where `java.util.Base64` refuses a text. On the Java's `main`, not released, `BytesRefusal` is removed, and a format is built with a `ReadRefusal` and a `WriteRefusal` (A format) | `BytesRefusal`: a `BytesSyntaxRefusal` or a `BytesConstraintRefusal`; the constraint refusal's `bound?` is the same, and an `index?` is absent where a refusal names no place. On the TypeScript's `main`, not released, removed, and a format is made with a `readRefusal` and a `writeRefusal` (A format) | | | |
+| A refusal answered without raising       | `BytesRefusal<T>`: `syntax`, `decoder` and `constraint`, each required, `constraint` handed the figure as `bound`; `BytesRefusal.of(syntax, constraint)` takes two functions for the three methods, and its `decoder` is its `syntax` given `DECODER` at index -1; `throwing()` raises as `parse` does. 1.0.0 calls `decoder` where `java.util.Base64` refuses a text. On the Java's `main`, not released, `BytesRefusal` is removed, and a format is built with a `ReadRefusal` and a `WriteRefusal` (A format) | `BytesRefusal`: a `BytesSyntaxRefusal` or a `BytesConstraintRefusal`; the constraint refusal's `bound?` is the same, and an `index?` is absent where a refusal names no place. On the TypeScript's `main`, not released, removed, and a format is made with a `readRefusal` and a `writeRefusal` (A format) | On the Python's `main`, not released, a format is made with a `read_refusal` and a `write_refusal` (A format) | | |
 
 The reason and the index are the same in every port, and the suite holds each port to them. The
 Java's `DECODER` is the reason its 1.0.0 gives, with no index, for a long base64 text that
@@ -137,8 +139,9 @@ decoder gives none for, and ltr8-io/ltr8-bytes#55, the option `allow_missing_pad
 holds the cases of both, and marks each case whose answer rests on a point not ruled
 ([`../conformance/cases/README.md`](../conformance/cases/README.md), The choices). The Java's `main`
 holds both, from ltr8-io/ltr8-bytes-java#23, and neither is released. #54 asks nothing of the other
-four ports. The TypeScript's `main` has the option of #55, not released, since
-ltr8-io/ltr8-bytes-typescript#20, and none of the other three ports' `main` branches has it.
+four ports. The TypeScript's and the Python's `main` have the option of #55, not released, since
+ltr8-io/ltr8-bytes-typescript#20 and ltr8-io/ltr8-bytes-python#14, and neither the Go's nor the
+Rust's `main` has it.
 
 **ltr8-io/ltr8-bytes#54.** The owner, 2026-12-22: "I think the answer is for the library to provide
 a path to get the index which would run a potentially slower read over the data. It isn't giving
@@ -215,9 +218,9 @@ issue proposes it, each recommended but the last:
    `count` that answers under its option, or the encoding's is the one, and answers as today. No
    case asks `count`. The Java's `main` does the first, not released: the encoding's `count` stays
    strict, and `BytesFormat.count(text, from, to)`, of octets too, counts a text short of its
-   padding as its padded quantum, `TQ` and `TQ=` as `TQ==`. The TypeScript's `main` has no
-   `count`. A write under the option pads as without it, in the Java's and the TypeScript's `main`
-   and by the suite.
+   padding as its padded quantum, `TQ` and `TQ=` as `TQ==`. The TypeScript's and the Python's
+   `main` have no `count`. A write under the option pads as without it, in the Java's, the
+   TypeScript's and the Python's `main` and by the suite.
 6. Base32: not recommended now, since RFC 9651 and RFC 7515 need base64 and base64url alone.
 
 The issue says nothing of a parser of base32 or base16 given the option, and the TypeScript's
@@ -230,7 +233,8 @@ ruling; the README's last row of The choices names its cases. The Java's `main` 
 `BytesFormat.Builder.build()` throws `IllegalArgumentException` where `allowMissingPadding` is set
 for base32 or base16, and builds the format where it is false. So does the TypeScript's `main`:
 `bytesFormat` throws a `RangeError` where `allowMissingPadding` is set for base32 or base16, and
-makes the format where it is false.
+makes the format where it is false. So does the Python's `main`: `BytesFormat` raises `ValueError`
+where `allow_missing_padding` is set for base32 or base16, and makes the format where it is `False`.
 
 A new option is a minor version, released in every port together, by the family's rule. No version
 is set for either issue.
@@ -273,23 +277,43 @@ handed its texts to it and looked no further fails those cases.
 **The Python.**
 
 - It is imported as `ltr8.bytes`, and no example binds the name `bytes`, which is the language's.
-- A text is a `str`, and an index counts code points. No read takes `bytes`, which is a `TypeError`.
-  The port declares that it lacks `octets`. It asks the cases of a lone surrogate, since a `str`
-  holds one.
+- A text is a `str`, and an index counts code points. In 1.0.0 no read takes `bytes`, which is a
+  `TypeError`, and the port declares that it lacks `octets`. On its `main`, not released, a read
+  takes octets too, `bytes`, a `bytearray` or a C-contiguous `memoryview` of bytes, read in place,
+  its index counting octets, and the port declares nothing. It asks the cases of a lone surrogate,
+  since a `str` holds one.
 - `pos` and `endpos` are passed by place or by name. A negative one is 0 and one past the text is
   its end, as `re` has it, so neither is out of range, however large. A part is held to the options
   alone, and nothing that stands around it is counted.
 - The empty text is read as `b""`, which is false, so the answer of a read whose name begins `try_`
   is tested with `is None`.
 - `is_valid_bytes` and `parser.is_valid` read the text and drop the octets, so each costs what a
-  read does.
-- The size of a text is its code points, `len(text)`, a lone surrogate one.
+  read does. On its `main`, not released, `is_valid` and the reads whose name begins `try_` judge
+  the text first, and hand the host's decoder only a text of the form, so that they make no
+  exception.
+- The size of a text is its code points, `len(text)`, a lone surrogate one, and on its `main`, not
+  released, of octets the characters UTF-8 decodes them to, each maximal subpart one.
 - An option is unset where it is `None`, and a 0 is set. A `bool` is no number here: it is a
   `TypeError`, as a wrong type of text or of encoding is, also from a read that answers `None` or a
-  boolean. An encoding that is a `str` and none of the four is a `ValueError`.
-- `bytes_text` and `parser.violation` take `bytes`, `bytearray` and `memoryview`.
+  boolean. An encoding that is a `str` and none of the four is a `ValueError`. On its `main`, not
+  released, `allow_missing_padding` is a `bool`, `False` where it is not given, and any other value,
+  `None` among them, is a `TypeError`.
+- `bytes_text` and `parser.violation` take `bytes`, `bytearray` and `memoryview`. On its `main`,
+  not released, so do `write`, `write_value`, `is_writable` and `is_writable_value`, a `memoryview`
+  of any layout, each read through the buffer of the built-in type.
 - Two parsers of the same encoding and the same options are equal. One given a `max_length` of 16
-  MiB admits what one with none admits, and is not equal to it.
+  MiB admits what one with none admits, and is not equal to it. On its `main`, not released, two
+  formats are equal where their encoding, their options and their refusals are, and the same holds
+  of one given a `max_length` of 16 MiB.
+- **A format's own type takes the bare names**, on its `main`, not released: `read`, `try_read`,
+  `write` and `is_writable` are of the octets, and a second type keeps a name for it: `read_str`,
+  `read_value`, `write_str`, `write_value`.
+- **A type is told by the object's own type**, on its `main`, not released, and never by
+  `isinstance`, which asks an object's `__class__`: a text, octets, the encoding,
+  `allow_missing_padding`, a figure, and the other side of `==`.
+- **A value of the host's is read and written by what it holds**, on its `main`, not released: no
+  method of a subclass of `str`, `bytes` or `bytearray` is run, but the release of its buffer, which
+  the host calls from Python 3.12.
 
 **The Go.**
 
