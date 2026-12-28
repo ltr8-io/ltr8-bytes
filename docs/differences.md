@@ -100,18 +100,18 @@ A port declares each capability of the suite it lacks, and skips the cases that 
 | Rust       | `lone_surrogates`: its text is UTF-8 or bytes, and neither holds one |
 
 No released port has the option `allow_missing_padding`. The Java's `main` has it, and its reader
-there reads this hub's commit `05ba441`, which marks the capability, and asks every case of it. The
+there reads this hub's commit `23b552a`, which marks the capability, and asks every case of it. The
 other four read the suite at `v1.0.0`, which marks none. A port whose parser has no such option
 declares that it lacks the capability when its reader reads such a commit, and skips those cases;
 it never asks one without the option.
 
-Every pin above holds the suite at version 2 of the case format, `v1.0.0` among them, and no port's
-reader reads version 3 yet. Version 3 marks three capabilities more. A port whose write takes no
-options declares `write_options`, and skips the `value` cases that hold any option, since no option
-of this library is a writer's. A port whose write's refusal carries no constraint as data declares
-`write_reasons`, and one whose refusal for a length carries no count declares `count`; these two
-skip no case. At version 3 the counts are these: `octets` marks 859 cases, `lone_surrogates` 64,
-`write_options` 508, `write_reasons` 252, `count` 932 and `allow_missing_padding` 985 (the README,
-The capabilities). The Java's `main` has a write under every option and a count on its refusal, and
-declares none of the three when its reader moves to version 3. A port that moves its pin to version
-3 states its declarations here.
+The other four ports' pin, `v1.0.0`, holds the suite at version 2 of the case format. The Java's pin
+on its `main`, not released, `23b552a`, holds it at version 3, and its reader reads version 3 alone.
+Version 3 marks three capabilities more. A port whose write takes no options declares
+`write_options`, and skips the `value` cases that hold any option, since no option of this library
+is a writer's. A port whose write's refusal carries no constraint as data declares `write_reasons`,
+and one whose refusal for a length carries no count declares `count`; these two skip no case. At
+version 3 the counts are these: `octets` marks 859 cases, `lone_surrogates` 64, `write_options` 508,
+`write_reasons` 252, `count` 932 and `allow_missing_padding` 985 (the README, The capabilities). The
+Java's `main` has a write under every option and a count on its refusal, and declares none of the
+three. A port that moves its pin to version 3 states its declarations here.
