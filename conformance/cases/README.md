@@ -905,7 +905,7 @@ and skips those cases; it never asks one of a parser made without the option.
 | `lone_surrogates` | 64 | its string cannot hold a lone surrogate, or is octets |
 | `write_options` | 508 | its write takes no options |
 | `write_reasons` | 252 | its write's refusal carries no constraint as data |
-| `count` | 932 | its refusal for a length carries no count |
+| `count` | 940 | its refusal for a length carries no count |
 | `allow_missing_padding` | 985 | its parser of base64 and base64url has no option `allow_missing_padding` |
 
 `allow_missing_padding` is this hub's own: it marks a case whose `options` name
@@ -965,7 +965,7 @@ base32 and base16 given the option.
 |---|---:|---|---|
 | [`alphabets`](alphabets.json) | 554 | Each ASCII character in a quantum of each format, of the alphabet or not | RFC 4648 sections 3.3, 4, 5, 6, 8 |
 | [`beyond-ascii`](beyond-ascii.json) | 320 | Characters beyond ASCII in each place of a quantum, added to one, about 24 characters in base64, before the index of a base32 text's padding, and one of each leading octet of UTF-8 | section 3.3; the length in code points |
-| [`choice-length-limit`](choice-length-limit.json) | 471 | Numbers of octets at a limit and either side, counted in code points, in texts beyond ASCII, with characters of each leading octet of UTF-8, malformed and padded, and in base64 and base64url texts of 24 characters or more, which a port may hand to its host's decoder; the default and the upper bound, by the options that make a parser and those that make none, and by writes under them; a text whose code points, octets of UTF-8, UTF-16 units and octets counted all differ, refused with its count | this README, The options |
+| [`choice-length-limit`](choice-length-limit.json) | 495 | Numbers of octets at a limit and either side, counted in code points, in texts beyond ASCII, with characters of each leading octet of UTF-8, malformed and padded, and in base64 and base64url texts of 24 characters or more, which a port may hand to its host's decoder; the default and the upper bound, by the options that make a parser and those that make none, and by writes under them; a text whose code points, octets of UTF-8, UTF-16 units and octets counted all differ, refused with its count | this README, The options |
 | [`choice-missing-padding`](choice-missing-padding.json) | 985 | The texts and the writes of `missing-padding`, each under the id it has there, read and written with `allow_missing_padding` set; #55's table with it `false`; base32 and base16 with it set, which make no parser, and `false`; and writes of each format with it `false` | ltr8-io/ltr8-bytes#55, proposed and not ruled; this README, Missing padding |
 | [`choice-trailing-bits`](choice-trailing-bits.json) | 62 | Final characters with bits beyond the last octet set, accepted | the library's choice, under section 3.5 |
 | [`first-fault`](first-fault.json) | 35 | Texts with two faults, refused for the one judged first | this README's order |
@@ -981,7 +981,7 @@ base32 and base16 given the option.
 | [`rfc-vectors`](rfc-vectors.json) | 28 | RFC 4648 section 10's test vectors | section 10 |
 | [`sampled`](sampled.json) | 600 | Texts drawn at random from each alphabet, `=` and a few others, to 64 characters | as each case's format |
 | [`writing`](writing.json) | 424 | Octets written: RFC 4648 section 10's and every octet value, under no option; and under `length`, `min_length` and `max_length` at each bound and either side, together and in their order, and of 23 to 25 octets, about which a port may hand octets to its host's encoder, refused with the octets as the count | sections 4, 5, 6, 8, 10; this README, The options and A write |
-| Total | 6,766 | | |
+| Total | 6,790 | | |
 
 Every verdict and every value in the suite is computed twice: by `../tools/write_cases.py`'s own
 scan, written from this README, and by Python's codecs (`binascii.a2b_base64` in strict mode,
