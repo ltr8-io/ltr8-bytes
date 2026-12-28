@@ -1032,7 +1032,9 @@ def length_limit(w: Writer) -> None:
             for text in ["A" * fewest, "$" * most]:
                 add("malformed", text, {"min_length": 6, "max_length": 6})
         # An `=` that ends the text is not counted, up to as many as the encoding has.
-        for text in ["=", "==", "====", "========", "TQ===", "AAAAAAAA========"]:
+        # The last ends in six `=` and is of no whole number of quanta: base32 leaves all six out,
+        # and a count that left out five would count one octet more.
+        for text in ["=", "==", "====", "========", "TQ===", "AAAAAAAA========", "AAA======"]:
             for held in (counted(fmt, text),):
                 add("padding", text, {"max_length": held})
                 add("padding", text, {"length": held + 1})
@@ -1048,7 +1050,10 @@ def length_limit(w: Writer) -> None:
         for opts in [{"min_length": DEFAULT + 1}, {"max_length": MOST + 1}, {"length": MOST + 1},
                      {"min_length": MOST + 1, "max_length": MOST + 1},
                      {"length": DEFAULT + 1, "max_length": DEFAULT}, {"min_length": 2, "length": 1},
-                     {"max_length": lc.LARGEST}, {"length": lc.LARGEST}]:  # fmt: skip
+                     {"max_length": lc.LARGEST}, {"length": lc.LARGEST},
+                     # A `min_length` alone, above the default maximum: at 128 MiB, the most an
+                     # option admits, and either side.
+                     {"min_length": MOST - 1}, {"min_length": MOST}, {"min_length": MOST + 1}]:  # fmt: skip
             if builds(opts):
                 raise SystemExit(f"{opts}: options that make a parser")
             case = {"id": w.next_id(family, f"{fmt}.refused"), "format": fmt, "options": opts}
