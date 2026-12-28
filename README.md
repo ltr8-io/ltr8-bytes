@@ -18,8 +18,8 @@ a caller raises it to 128 MiB at most, and beside an exact length it is 128 MiB:
 [`docs/surface.md`](docs/surface.md) names the options. The limits are the library's and no
 standard's, and count the octets and not the text. More than that takes a decoder of one's own.
 A write is held to the same limit, so a format writes no text its own read refuses: the Java's
-`main` does so, not released, and the other four ports' writes are not limited until their formats
-come.
+and the TypeScript's `main` do so, not released, and the other three ports' writes are not limited
+until their formats come.
 
 Every port has released 1.0.0: the Java, the TypeScript, the Python, the Go and the Rust, each in
 its own repository. [`docs/surface.md`](docs/surface.md) gives each question and its name in each
