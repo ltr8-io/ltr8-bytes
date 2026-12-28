@@ -48,8 +48,9 @@ what the rulings leave, and awaits the owner.
 - **Some entry points are not in every port**, and no answer of the suite needs one.
   - A read that answers nothing where it refuses: the Java, the TypeScript and the Python have one.
     The Go and the Rust answer an `error` and a `Result`.
-  - Why a text is refused, without raising: the Python has no such read, and raises, and nor has
-    the TypeScript's `main`, not released, whose reads raise.
+  - Why a text is refused, without raising: the Python has no such read, and raises, and nor have
+    the Java's and the TypeScript's `main`, not released, whose reads raise what the format's read
+    refusal answers.
   - What a parser was made of: the Go and the Rust have no name for it.
   - The text written into a caller's array, and the counts of characters and of octets from a size:
     the Java alone has them.
