@@ -122,7 +122,7 @@ Version 3 marks three capabilities more. A port whose write takes no options dec
 is a writer's. A port whose write's refusal carries no constraint as data declares `write_reasons`,
 and one whose refusal for a length carries no count declares `count`; these two skip no case. At
 version 3 the counts are these: `octets` marks 859 cases, `lone_surrogates` 64, `write_options` 508,
-`write_reasons` 252, `count` 932 and `allow_missing_padding` 985 (the README, The capabilities). The
+`write_reasons` 252, `count` 940 and `allow_missing_padding` 985 (the README, The capabilities). The
 Java's `main` has a write under every option and a count on its refusal, and declares none of the
 three. The TypeScript's `main`, not released, has the same, so it would declare none of them at
 version 3; its reader reads version 2. A port that moves its pin to version 3 states its
