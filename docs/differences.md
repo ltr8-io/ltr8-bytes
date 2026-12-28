@@ -34,11 +34,13 @@ what the rulings leave, and awaits the owner.
   the characters that stand ahead of it: the text `éAAAAA==` is refused at 6 by the Java, the
   TypeScript and the Python, and at 7 by the Go and the Rust.
 - **A refusal of length has no index, as each host says so.** It is -1 in the Java and the Go,
-  absent in the TypeScript, and `None` in the Python and the Rust.
+  absent in the TypeScript, and `None` in the Python and the Rust. On the TypeScript's `main`, not
+  released, it is handed as `undefined` to a caller's refusal.
 - **A part of a larger text is read as each language reads one.** In the Java, `from` and `to`, and
   in the Python, `pos` and `endpos`, give the part, and an index counts from the start of the whole
-  text. The Go and the Rust take a slice, whose start an index counts from. The TypeScript has no
-  read of a part.
+  text. The Go and the Rust take a slice, whose start an index counts from. The TypeScript's 1.0.0
+  has no read of a part. On its `main`, not released, `from` and `to` of every read give the part,
+  in UTF-16 units, and an index counts from the whole text's start.
 - **The Go has an encoding that is none.** Every type there has a zero value, so a read or a write
   with the zero `Encoding`, or with the zero `Parser`, panics: it is a fault of the program, and no
   refusal of a text. The Java, the TypeScript, the Python and the Rust have no such value, and the
@@ -46,19 +48,21 @@ what the rulings leave, and awaits the owner.
 - **Some entry points are not in every port**, and no answer of the suite needs one.
   - A read that answers nothing where it refuses: the Java, the TypeScript and the Python have one.
     The Go and the Rust answer an `error` and a `Result`.
-  - Why a text is refused, without raising: the Python has no such read, and raises.
+  - Why a text is refused, without raising: the Python has no such read, and raises, and nor has
+    the TypeScript's `main`, not released, whose reads raise.
   - What a parser was made of: the Go and the Rust have no name for it.
   - The text written into a caller's array, and the counts of characters and of octets from a size:
     the Java alone has them.
-  - Whether a write would succeed, and the write of a text: the Java's `main` alone has them, not
-    released, as `isWritable` and `write(StringBuilder, String)` of a `BytesFormat`. The other four
-    ports' formats are to come.
+  - Whether a write would succeed, and the write of a text: the Java's and the TypeScript's `main`
+    have them, not released, as `isWritable` and `write(StringBuilder, String)` of a Java
+    `BytesFormat`, and `isWritable`, `isWritableParts`, `isWritableString` and `writeString` of a
+    TypeScript one. The Python's, the Go's and the Rust's formats are to come.
 - **What a parser was made of answers its maximum as each port keeps it.** Where neither
   `max_length` nor `length` is set, the Java's `maxLength()` and the TypeScript's
-  `parser.options.maxLength` answer the default, 16,777,216, and the Python's `parser.max_length`
+  `format.options.maxLength` answer the default, 16,777,216, and the Python's `parser.max_length`
   answers `None`, since no option was set. Where `length` is set and `max_length` is not, the
   maximum is 134,217,728 ([`conformance/cases/README.md`](../conformance/cases/README.md), The
-  options), and there the Java's `maxLength()` and the TypeScript's `parser.options.maxLength`
+  options), and there the Java's `maxLength()` and the TypeScript's `format.options.maxLength`
   answer 134,217,728, and the Python's `parser.max_length` answers `None`. Each parser admits the
   same texts. A Python parser given a `max_length` of 16 MiB answers 16,777,216, and is not equal to
   one given none. The Go and the Rust have no name for what a parser was made of.
@@ -69,8 +73,10 @@ what the rulings leave, and awaits the owner.
   TypeScript's `parser.options` holds no `maxLength`. The Java's `main`, not released, answers as
   the suite does since ltr8-io/ltr8-bytes-java#24, which puts a `BytesFormat` in place of
   `BytesParser`: `BytesFormat.maxLength()` answers 134,217,728 there, a `long`, and a write is held
-  to the same maximum. The TypeScript, the Python, the Go and the Rust change with their formats, to
-  come, and the TypeScript's `parser.options` with its refusal. It changes an answer that 1.0.0
+  to the same maximum. The TypeScript's `main`, not released, answers as the suite does since
+  ltr8-io/ltr8-bytes-typescript#20, which puts a `BytesFormat` in place of its parser:
+  `format.options.maxLength` is 134,217,728 there, and a write is held to the same maximum. The
+  Python, the Go and the Rust change with their formats, to come. It changes an answer that 1.0.0
   gives, so it is a breaking change, in the next release of every port.
 - **A write of octets that a port cannot hold is refused where they are made.** No format of the
   library has a writer's reason: every sequence of octets has a text, and a write is refused for an
@@ -78,8 +84,8 @@ what the rulings leave, and awaits the owner.
   writer's reasons). The octets a write is handed are a host's type, `byte[]` in the Java, of fewer
   than 2^31 octets, and a value that type cannot hold is no value the write is asked of. By the
   suite's rule a write of more octets than 128 MiB is refused for `max_length` under every option,
-  which each port's own tests hold, since no case holds such a value; the Java's `main` does so, not
-  released, and the other four ports' formats are to come.
+  which each port's own tests hold, since no case holds such a value; the Java's and the
+  TypeScript's `main` do so, not released, and the other three ports' formats are to come.
 - **A high surrogate followed by a low one may be two characters in Python.** A `str` there holds
   code points, so it can hold the two one after the other, beside the one character that they are in
   UTF-16. They are then two characters of three octets each, for the length and for a size. A Java
@@ -101,11 +107,14 @@ A port declares each capability of the suite it lacks, and skips the cases that 
 
 No released port has the option `allow_missing_padding`. The Java's `main` has it, and its reader
 there reads this hub's commit `23b552a`, which marks the capability, and asks every case of it. The
-other four read the suite at `v1.0.0`, which marks none. A port whose parser has no such option
+TypeScript's `main` has it, and its reader there reads this hub's commit `056f2f4`, which marks the
+capability, and asks every case of it that holds no octets. The Python, the Go and the Rust read
+the suite at `v1.0.0`, which marks none. A port whose parser has no such option
 declares that it lacks the capability when its reader reads such a commit, and skips those cases;
 it never asks one without the option.
 
-The other four ports' pin, `v1.0.0`, holds the suite at version 2 of the case format. The Java's pin
+The Python's, the Go's and the Rust's pin, `v1.0.0`, and the TypeScript's on its `main`, `056f2f4`,
+hold the suite at version 2 of the case format. The Java's pin
 on its `main`, not released, `23b552a`, holds it at version 3, and its reader reads version 3 alone.
 Version 3 marks three capabilities more. A port whose write takes no options declares
 `write_options`, and skips the `value` cases that hold any option, since no option of this library
@@ -114,4 +123,6 @@ and one whose refusal for a length carries no count declares `count`; these two 
 version 3 the counts are these: `octets` marks 859 cases, `lone_surrogates` 64, `write_options` 508,
 `write_reasons` 252, `count` 932 and `allow_missing_padding` 985 (the README, The capabilities). The
 Java's `main` has a write under every option and a count on its refusal, and declares none of the
-three. A port that moves its pin to version 3 states its declarations here.
+three. The TypeScript's `main`, not released, has the same, so it would declare none of them at
+version 3; its reader reads version 2. A port that moves its pin to version 3 states its
+declarations here.
