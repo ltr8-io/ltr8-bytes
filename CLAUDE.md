@@ -19,11 +19,12 @@ its own repository. The conformance suite's stated cases are written, in `confor
 version 3 of the case format, and each port's own test asks them. Each port reads the suite at a
 commit it pins. The Java's pin on its `main`, not released, `23b552a`, holds the suite at version 3
 since ltr8-io/ltr8-bytes-java#25, and its reader reads version 3. So does the TypeScript's on its
-`main`, not released, `f5bdc1a`, since ltr8-io/ltr8-bytes-typescript#21. Every other port's pin,
-`v1.0.0`, holds it at version 2. A port's reader moves to version 3 when it moves its pin. The
-Java's and the TypeScript's `main`, not released, hold a format in place of their parser, which
-reads and writes under the options; the other three ports' formats are to come. The comparison of
-ports is not written. `docs/surface.md` gives each question and its name in each port.
+`main`, not released, `f5bdc1a`, since ltr8-io/ltr8-bytes-typescript#21. The Python's pin on its
+`main`, not released, `056f2f4`, holds it at version 2, and so do the Go's and the Rust's,
+`v1.0.0`. A port's reader moves to version 3 when it moves its pin. The Java's, the TypeScript's and
+the Python's `main`, not released, hold a format in place of their parser, which reads and writes
+under the options; the Go's and the Rust's formats are to come. The comparison of ports is not
+written. `docs/surface.md` gives each question and its name in each port.
 
 ## The ports
 
