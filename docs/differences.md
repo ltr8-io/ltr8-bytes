@@ -108,15 +108,16 @@ A port declares each capability of the suite it lacks, and skips the cases that 
 
 No released port has the option `allow_missing_padding`. The Java's `main` has it, and its reader
 there reads this hub's commit `23b552a`, which marks the capability, and asks every case of it. The
-TypeScript's `main` has it, and its reader there reads this hub's commit `056f2f4`, which marks the
+TypeScript's `main` has it, and its reader there reads this hub's commit `f5bdc1a`, which marks the
 capability, and asks every case of it that holds no octets. The Python, the Go and the Rust read
 the suite at `v1.0.0`, which marks none. A port whose parser has no such option
 declares that it lacks the capability when its reader reads such a commit, and skips those cases;
 it never asks one without the option.
 
-The Python's, the Go's and the Rust's pin, `v1.0.0`, and the TypeScript's on its `main`, `056f2f4`,
-hold the suite at version 2 of the case format. The Java's pin
-on its `main`, not released, `23b552a`, holds it at version 3, and its reader reads version 3 alone.
+The Python's, the Go's and the Rust's pin, `v1.0.0`, holds the suite at version 2 of the case
+format. The Java's pin on its `main`, not released, `23b552a`, holds it at version 3, and its reader
+reads version 3 alone. So does the TypeScript's on its `main`, not released, `f5bdc1a`, since
+ltr8-io/ltr8-bytes-typescript#21.
 Version 3 marks three capabilities more. A port whose write takes no options declares
 `write_options`, and skips the `value` cases that hold any option, since no option of this library
 is a writer's. A port whose write's refusal carries no constraint as data declares `write_reasons`,
@@ -124,6 +125,6 @@ and one whose refusal for a length carries no count declares `count`; these two 
 version 3 the counts are these: `octets` marks 859 cases, `lone_surrogates` 64, `write_options` 508,
 `write_reasons` 252, `count` 940 and `allow_missing_padding` 985 (the README, The capabilities). The
 Java's `main` has a write under every option and a count on its refusal, and declares none of the
-three. The TypeScript's `main`, not released, has the same, so it would declare none of them at
-version 3; its reader reads version 2. A port that moves its pin to version 3 states its
-declarations here.
+three. The TypeScript's `main`, not released, has the same, and declares none of the three: of
+the suite at its pin it skips the 859 cases of `octets` alone. A port that moves its pin to version
+3 states its declarations here.
