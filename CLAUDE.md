@@ -17,14 +17,13 @@ here.
 Every port has released 1.0.0: the Java, the TypeScript, the Python, the Go and the Rust, each from
 its own repository. The conformance suite's stated cases are written, in `conformance/cases/`, to
 version 3 of the case format, and each port's own test asks them. Each port reads the suite at a
-commit it pins. The Java's pin on its `main`, not released, `23b552a`, holds the suite at version 3
-since ltr8-io/ltr8-bytes-java#25, and its reader reads version 3. So does the TypeScript's on its
-`main`, not released, `f5bdc1a`, since ltr8-io/ltr8-bytes-typescript#21. The Python's pin on its
-`main`, not released, `056f2f4`, holds it at version 2, and so do the Go's and the Rust's,
-`v1.0.0`. A port's reader moves to version 3 when it moves its pin. The Java's, the TypeScript's and
-the Python's `main`, not released, hold a format in place of their parser, which reads and writes
-under the options; the Go's and the Rust's formats are to come. The comparison of ports is not
-written. `docs/surface.md` gives each question and its name in each port.
+commit it pins. On every port's `main`, not released, the pin is this hub's `7fbb08b`, which holds
+the suite at version 3, and the port's reader reads version 3 alone. The Java and the TypeScript
+each have a reader of their own. The Python, the Go and the Rust each read the suite with a reader
+that the ports of the ltr8 libraries in their language share, beside an adapter of the port's own.
+Every port's `main`, not released, holds a format in place of its parser, which reads and writes
+under the options. The comparison of ports is not written. `docs/surface.md` gives each question
+and its name in each port.
 
 ## The ports
 
