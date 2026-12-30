@@ -845,7 +845,7 @@ options skips those cases, and asks the `value` cases of no option.
 `allow_missing_padding` is an option of the parser of base64 and base64url, a boolean, and off where
 a case does not set it. A parser of base32 or base16 is not made with it set, and the case is
 `{"options": true}`; with it `false` the parser is made as without it, since a host whose options
-are one type, as the TypeScript's object and the Go's `ParserOptions` are, cannot tell `false` from
+are one type, as the TypeScript's object and the Go's `Options` are, cannot tell `false` from
 unset. It is proposed in ltr8-io/ltr8-bytes#55 and not ruled, and so is every rule of this section
 (`../../docs/surface.md`, What is ruled, and what awaits a ruling): the cases that rest on each are
 listed under The choices.
