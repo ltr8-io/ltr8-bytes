@@ -222,9 +222,8 @@ issue proposes it, each recommended but the last:
    strict, and `BytesFormat.count(text, from, to)`, of octets too, counts a text short of its
    padding as its padded quantum, `TQ` and `TQ=` as `TQ==`. The Go's `main`, not released, has a
    format's `Count`, `CountRange` and `CountBytes`, which count under its `AllowMissingPadding`,
-   and no `count` of the encoding. The TypeScript's, the Python's and the Rust's `main`
-   have no `count`. A write under the option pads as without it, in every port's `main` and by the
-   suite.
+   and no `count` of the encoding. The TypeScript's, the Python's and the Rust's `main` have no
+   `count`. A write under the option pads as without it, in every port's `main` and by the suite.
 6. Base32: not recommended now, since RFC 9651 and RFC 7515 need base64 and base64url alone.
 
 The issue says nothing of a parser of base32 or base16 given the option, and the TypeScript's
@@ -355,9 +354,9 @@ handed its texts to it and looked no further fails those cases.
   given it. A setter called twice keeps the second. It cannot be given the 12 the suite states below
   zero; the contract's section The options says what the reader does with them.
 - The builder, its setters and `build` are `const`, so a parser with options can be a `static`. Two
-  parsers are equal as in the Python. On its `main`, not released, the same holds of a format, and
-  two formats are equal where their encoding and the options in force are: one given a `max_length`
-  of 16 MiB is equal to one given none.
+  parsers are equal as in the Python. On its `main`, not released, a format with options can be a
+  `static` too, and two formats are equal where their encoding and the options in force are: one
+  given a `max_length` of 16 MiB is equal to one given none.
 - `Encoding::ALL` is a slice and no array. An array's length is in its type, so a fifth encoding
   would break the callers who name that type.
 - The names are imported from `ltr8_bytes`, of the crate `ltr8-bytes`, which needs `alloc` and not
