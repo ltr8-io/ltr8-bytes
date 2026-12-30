@@ -32,8 +32,9 @@ what the rulings leave, and awaits the owner.
   released, octets too, whose index counts octets. The Go reads a `string` or a range of a
   `[]byte`, and the Rust anything that gives its bytes, a `str` or octets, and each counts bytes.
   The number is the same in each where every character before the index is ASCII. It parts for
-  base32's `PADDING` alone, which is judged before the characters that stand ahead of it: the text `éAAAAA==` is refused at 6 by the Java, the TypeScript and the Python, and
-  at 7 by the Go and the Rust.
+  base32's `PADDING` alone, which is judged before the characters that stand ahead of it: the text
+  `éAAAAA==` is refused at 6 by the Java, the TypeScript and the Python, and at 7 by the Go and the
+  Rust.
 - **A refusal of length has no index, as each host says so.** It is -1 in the Java and the Go,
   absent in the TypeScript, and `None` in the Python and the Rust. On the TypeScript's `main`, not
   released, it is handed as `undefined` to a caller's refusal.
